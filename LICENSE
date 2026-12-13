@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This licence covers the code only. The data, maps and other third-party material
-in this repository (including data/network.json, data/thames.json, tools/raw/,
-maps/ and tools/live/samples/) keep their own licences, listed in ATTRIBUTION.md.
-The Tube Creature track and station data is CC BY-NC: non-commercial use only.

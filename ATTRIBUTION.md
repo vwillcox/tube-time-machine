@@ -2,6 +2,8 @@
 
 Tube Time Machine is a personal, non-commercial project. It is not affiliated with or endorsed by Transport for London (TfL). Because the track and station data is licensed CC BY-NC, the whole project must stay non-commercial.
 
+The MIT licence in `LICENSE` covers the code only. The data, maps and other third-party material in this repository (including `data/network.json`, `data/thames.json`, `tools/raw/`, `maps/` and `tools/live/samples/`) keep the licences listed in this file.
+
 ## Data
 
 | Data | Source | Licence | Link |
