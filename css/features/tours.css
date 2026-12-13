@@ -1,0 +1,129 @@
+/* Story tours (js/features/tours.js): the picker in a hub sheet, and the player card over the map.
+   While a tour plays, <html data-tt-tour="on"> hides the side panel and the station search card. */
+
+html[data-tt-tour] #panel, html[data-tt-tour] #search-card, html[data-tt-tour] #tooltip { visibility: hidden; }
+/* nor the 3D view's how-to-drag tip, which sits where the player does on a phone, upright or on its side */
+@media (max-width: 760px), (max-height: 500px) { html[data-tt-tour] #depth-hint { visibility: hidden; } }
+
+/* ---- picker ---- */
+.tr-intro { margin: 0 0 12px; color: var(--ink-2); line-height: 1.45; }
+.tr-intro kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; background: var(--chip); font: 600 11px/1.6 var(--font); text-align: center; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tr-card {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; cursor: pointer;
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel-solid); color: var(--ink); font: inherit;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.tr-card:hover, .tr-card:focus-visible { transform: translateY(-1px); box-shadow: var(--shadow); border-color: transparent; outline: none; }
+.tr-card:focus-visible { box-shadow: 0 0 0 3px var(--accent-2); }
+.tr-yr { flex: none; width: 54px; height: 54px; border-radius: 12px; display: grid; place-items: center; background: var(--chip); font: 800 15px/1 var(--display); color: var(--accent); }
+.tr-card.is-done .tr-yr { background: color-mix(in srgb, var(--accent-2) 14%, transparent); color: var(--accent-2); }
+.tr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tr-txt b { font-size: 14px; }
+.tr-txt small { font-size: 11.5px; color: var(--ink-3); }
+.tr-blurb { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+.tr-tick { color: var(--accent-2); font-weight: 700; }
+.tr-tick::before { content: '✓ '; }
+.tr-go { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }
+.tr-go svg { width: 14px; height: 14px; margin-left: 2px; }
+.tr-foot { margin: 0; font-size: 12px; color: var(--ink-3); }
+
+/* ---- player ---- */
+.tour-player {
+  position: absolute; z-index: 20; left: 50%; bottom: calc(var(--tl-h) + 26px); transform: translateX(-50%);
+  width: min(600px, calc(100% - 24px)); padding: 12px 16px 10px;
+  background: var(--panel-solid); color: var(--ink); border-radius: calc(var(--radius) + 2px); box-shadow: var(--shadow);
+  border-top: 4px solid var(--accent); animation: tp-in .35s cubic-bezier(.2, .8, .2, 1);
+}
+#app.hub-open .tour-player { display: none; }          /* a sheet opened from a stop (Ghost View, a board, a train) is on top */
+/* the map archive keeps its maps along the bottom (app.css .arch-dock): the player stands above them */
+#app[data-mode="archive"] .tour-player { bottom: calc(var(--tl-h) + 110px); }
+@media (max-width: 760px) { #app[data-mode="archive"] .tour-player { bottom: calc(var(--tl-h) + 158px); } }
+@media (max-height: 500px) and (min-width: 560px) { #app[data-mode="archive"] .tour-player { bottom: calc(var(--tl-h) + 80px); } }
+.tour-player.is-proposal { border-top-style: dashed; border-top-color: var(--accent-2); }
+.tp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.tp-tour { flex: 1; min-width: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink-2); font-size: 13px; cursor: pointer; }
+.tp-x:hover { color: var(--ink); }
+.tp-main { display: flex; gap: 14px; align-items: flex-start; }
+.tp-year { flex: none; min-width: 78px; font: 800 34px/1 var(--display); letter-spacing: -.02em; color: var(--accent); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.is-proposal .tp-year { color: var(--accent-2); font-style: italic; }
+.is-done .tp-year { color: var(--accent-2); }
+.tp-copy { flex: 1; min-width: 0; animation: tp-fade .45s ease-out; }
+.tp-kicker { margin: 0 0 2px; font-size: 11px; font-weight: 700; color: var(--ink-3); letter-spacing: .02em; }
+.is-proposal .tp-kicker { display: inline-block; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent-2) 14%, transparent); color: var(--accent-2); margin-bottom: 4px; }
+.tp-title { margin: 0 0 4px; font: 800 19px/1.2 var(--display); letter-spacing: -.01em; }
+.tp-text { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.tp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 92px; }
+.tp-acts:empty { display: none; }
+.tp-act { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 600 12.5px/1.2 var(--font); cursor: pointer; }
+.tp-act:hover { filter: brightness(1.08); }
+.tp-act:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+.tp-act.is-quiet { background: var(--chip); color: var(--ink); }
+.is-proposal .tp-act { background: var(--accent-2); }
+
+.tp-bar { height: 3px; margin: 12px 0 8px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.tp-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.tp-bar i.is-run { animation: tp-fill linear forwards; }
+.is-paused .tp-bar i.is-run { animation-play-state: paused; }
+.is-proposal .tp-bar i { background: var(--accent-2); }
+
+.tp-ctl { display: flex; align-items: center; gap: 4px; }
+.tp-btn { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.tp-btn svg { width: 16px; height: 16px; }
+.tp-btn:hover { background: var(--chip); }
+.tp-btn:disabled { opacity: .35; cursor: default; background: transparent; }
+.tp-btn:focus-visible, .tp-dots button:focus-visible, .tp-x:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 1px; }
+.tp-play { width: 40px; height: 40px; background: var(--accent); color: #fff; }
+.tp-play:hover { background: var(--accent); filter: brightness(1.08); }
+.tp-dots { flex: 1; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; margin: 0 6px; padding: 0; list-style: none; min-width: 0; }
+.tp-dots button { display: block; width: 22px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; position: relative; }
+.tp-dots button::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--rule); transition: transform .2s ease, background .2s ease; }
+.tp-dots button.is-past::after { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.tp-dots button[aria-current]::after { background: var(--accent); transform: scale(1.45); }
+.tp-count { flex: none; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+
+@keyframes tp-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes tp-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes tp-fill { to { transform: scaleX(1); } }
+
+@media (max-width: 760px) {
+  .tour-player { left: 8px; right: 8px; width: auto; transform: none; bottom: calc(var(--tl-h) + 18px); padding: 10px 12px 6px; animation-name: tp-in-phone; }
+  /* the proposal card sits in the same place on a phone: it goes on top while it's open */
+  #app:has(.future-card:not([hidden])) .tour-player { display: none; }
+  .tp-main { gap: 10px; }
+  .tp-year { min-width: 0; font-size: 26px; }
+  .tp-title { font-size: 17px; }
+  .tp-text { font-size: 13px; line-height: 1.42; }
+  .tp-acts { margin-left: 0; }
+  .tp-bar { margin: 8px 0 4px; }
+  .tp-dots { gap: 1px; margin: 0 2px; }   /* nine stops still fit on one row of a 390 px phone */
+  .tp-dots button { width: 17px; }
+  .tp-dots button::after { inset: 6px 4.5px; }
+}
+@keyframes tp-in-phone { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* a short screen (a phone on its side): the card stays below the top bar, and a long stop's words scroll */
+@media (max-height: 500px) and (min-width: 560px) {
+  .tour-player {
+    display: flex; flex-direction: column; width: min(720px, calc(100% - 24px)); bottom: calc(var(--tl-h) + 18px);
+    max-height: calc(100% - var(--tl-h) - 18px - 60px); padding: 6px 14px 4px;
+  }
+  /* in the archive it would cover the very map it's about: it stands to one side, without the dots */
+  #app[data-mode="archive"] .tour-player { max-height: calc(100% - var(--tl-h) - 80px - 60px); left: 12px; transform: none; width: min(340px, 45%); animation-name: tp-in-phone; }
+  #app[data-mode="archive"] .tp-dots li { display: none; }
+  #app[data-mode="archive"] .tp-year { min-width: 0; font-size: 22px; }
+  #app[data-mode="archive"] .tp-main { gap: 8px; }
+  .tp-head { margin-bottom: 2px; }
+  .tp-head, .tp-acts, .tp-bar, .tp-ctl { flex: none; }
+  .tp-main { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .tp-year { font-size: 28px; }
+  .tp-title { font-size: 16px; margin-bottom: 2px; }
+  .tp-text { font-size: 13px; line-height: 1.35; }
+  .tp-acts { margin-top: 5px; }
+  .tp-bar { margin: 6px 0 2px; }
+  #app:has(.future-card:not([hidden])) .tour-player { display: none; }   /* the proposal card needs the room, as on a portrait phone */
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-player, .tp-copy { animation: none; }
+  .tr-card, .tp-dots button::after { transition: none; }
+}

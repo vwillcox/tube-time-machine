@@ -1,0 +1,25 @@
+/* The passworded demo's account button, its menu and the "signed out" notice (js/demo.js). */
+.demo-btn { position: relative; color: var(--ink); }
+/* a narrow phone: the extra button takes room from the title, so the buttons and the mark draw in a little */
+@media (max-width: 380px) {
+  .topbar .top-actions { gap: 4px; }
+  .topbar .brand { gap: 6px; padding: 6px 6px 6px 7px; }
+  .topbar .brand-mark { width: 24px; height: 24px; }
+}
+.demo-btn.is-ending::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 2px var(--panel-solid); }
+.demo-menu {
+  position: absolute; right: 12px; z-index: 60; min-width: 220px; max-width: calc(100vw - 24px);
+  background: var(--panel-solid); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px;
+}
+.demo-menu p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.demo-menu .demo-until { color: var(--ink-3); font-size: 12.5px; }
+.demo-menu form { margin: 10px 0 0; }
+.demo-menu form .btn { width: 100%; }
+.demo-ended {
+  position: absolute; left: 50%; top: 76px; transform: translateX(-50%); z-index: 70;
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px);
+  background: var(--panel-solid); border: 2px solid var(--accent); border-radius: 999px; box-shadow: var(--shadow);
+  padding: 8px 8px 8px 18px; font-weight: 600;
+}
+.demo-ended .btn { white-space: nowrap; }

@@ -1,0 +1,16 @@
+# Send Docker only what web.Dockerfile copies (the project folder holds gigabytes of other things).
+**
+!deploy/Caddyfile
+!index.html
+!sw.js
+!ATTRIBUTION.md
+!css
+!js
+!data
+!img
+!models
+!maps/*.jpg
+!maps/overlay
+!maps/thumbs
+**/__pycache__
+**/.*

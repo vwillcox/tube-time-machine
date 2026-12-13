@@ -1,0 +1,230 @@
+/* The control panel on the right (a sheet above the timeline on phones).
+   Markup: index.html <aside id="panel">. Wiring: buildPanel() in js/main.js.
+
+   It is an accordion: a few named sections, one open at a time, each with an icon, a one-line hint and a
+   status pill, so the closed panel still says what's on. Rare settings sit under "More options".
+   Each section names the views it belongs to in data-show ("map depth archive"); the rest are hidden.
+   Cheap by design: no backdrop blur, contained layout, and only transform/opacity animate. */
+
+/* ---------- the panel ---------- */
+.panel {
+  position: absolute; z-index: 15; top: 76px; right: 12px; width: var(--panel-w);
+  max-height: calc(100% - var(--tl-h) - 112px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--panel-solid); color: var(--ink); border-radius: var(--radius); box-shadow: var(--shadow);
+  contain: layout style;
+  transition: transform .2s ease, opacity .2s ease, visibility 0s;
+}
+.panel.collapsed {
+  display: flex; visibility: hidden; opacity: 0; transform: translateX(14px); pointer-events: none;
+  transition: transform .18s ease, opacity .18s ease, visibility 0s .18s;
+}
+
+/* only what applies to the view on show */
+#app[data-mode="map"] .panel [data-show]:not([data-show~="map"]),
+#app[data-mode="depth"] .panel [data-show]:not([data-show~="depth"]),
+#app[data-mode="archive"] .panel [data-show]:not([data-show~="archive"]) { display: none; }
+
+/* ---------- head: title, reset, close ---------- */
+.pnl-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 16px; }
+.pnl-title { flex: 1; min-width: 0; margin: 0; font: 800 17px/1.15 var(--display); letter-spacing: .1px; color: var(--ink); }
+.pnl-reset {
+  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 9px; border: 1px solid var(--rule); border-radius: 999px;
+  background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.pnl-reset svg { width: 14px; height: 14px; }
+.pnl-reset:hover { background: var(--chip); color: var(--ink); }
+.pnl-close {
+  flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink-2);
+  font-size: 13px; cursor: pointer; display: grid; place-items: center;
+}
+.pnl-close:hover { color: var(--ink); filter: brightness(.95); }
+
+/* ---------- body: the sections scroll; head and foot stay put ---------- */
+.pnl-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  display: flex; flex-direction: column;
+}
+/* in 3D the depth sections come first (they are first in the markup) and the line switches last */
+#app[data-mode="depth"] #acc-lines { order: 1; }
+
+/* nothing to see: all the lines are off */
+.pnl-alert {
+  order: -1; margin: 0 12px 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel-solid)); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.pnl-alert button { display: block; margin-top: 8px; }
+
+/* ---------- a section ---------- */
+.acc { border-top: 1px solid var(--rule); }
+.acc-h { margin: 0; font: inherit; }
+.acc-btn {
+  width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 14px; align-items: center; column-gap: 10px;
+  padding: 9px 14px 9px 12px; min-height: 54px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer;
+}
+.acc-btn:hover { background: var(--chip); }
+.acc-ico {
+  width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--chip); color: var(--ink-2);
+  transition: background-color .15s ease, color .15s ease;
+}
+.acc-ico svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.acc.is-open .acc-ico { background: var(--accent); color: #fff; }
+.acc-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.acc-title { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.acc-hint { font-size: 12px; line-height: 1.3; color: var(--ink-2); }
+.acc-status {
+  max-width: 96px; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--ink-2);
+  font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+}
+.acc-status:empty { visibility: hidden; padding: 0; }
+.acc-status.is-warn { background: color-mix(in srgb, var(--accent) 14%, transparent); color: color-mix(in srgb, var(--accent) 75%, var(--ink)); }
+.acc-status.is-on { background: color-mix(in srgb, #1f9a52 16%, transparent); color: color-mix(in srgb, #1f9a52 62%, var(--ink)); }
+.acc-chev { width: 14px; height: 14px; fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.acc.is-open .acc-chev { transform: rotate(180deg); }
+.acc-body { padding: 2px 16px 16px; animation: acc-in .18s ease-out; }
+@keyframes acc-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- the parts inside ---------- */
+.panel .note { font-size: 12px; line-height: 1.45; color: var(--ink-2); margin: 6px 0; }
+.panel .note a { color: var(--accent-2); }
+.sub-h { margin: 14px 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.acc-body > .sub-h:first-child, .more-body > .sub-h:first-child { margin-top: 8px; }
+
+/* on/off rows: the words on the left, a switch on the right; the whole row is the target */
+.tgl-list { display: flex; flex-direction: column; margin: 2px 0; }
+.tgl-list + .tgl-list { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--rule); }
+.tgl { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 0; cursor: pointer; color: var(--ink); }
+.tgl-txt { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+.tgl-txt small { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.tgl:has(input:disabled) { cursor: default; opacity: .55; }
+/* a little roundel in each network's colour */
+.tgl-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 3.5px solid var(--c); box-shadow: 0 0 0 1px var(--rule); transition: opacity .15s ease; }
+.tgl:has(input:not(:checked)) .tgl-dot { opacity: .35; }
+.tgl:has(input:not(:checked)) .tgl-txt { color: var(--ink-2); }
+
+/* one switch for every on/off in the panel */
+.panel input[type="checkbox"][role="switch"] { width: 38px; height: 22px; }
+.panel input[type="checkbox"][role="switch"]::before { width: 18px; height: 18px; }
+.panel input[type="checkbox"][role="switch"]:checked::before { transform: translateX(16px); }
+
+/* sliders: the name and value above, the range below */
+.panel .slider { margin: 10px 0 4px; }
+.panel .slider > span { font-size: 13px; color: var(--ink); margin-bottom: 0; }
+.panel input[type="range"] { display: block; height: 26px; margin: 0; cursor: pointer; }
+.panel .slider + .note { margin-top: 0; }
+
+/* a labelled select or text box */
+.fld { display: block; margin: 10px 0 4px; }
+.fld > span { display: block; font-size: 12.5px; color: var(--ink-2); margin-bottom: 2px; }
+.panel select, .panel input[type="text"] { height: 38px; padding: 0 10px; margin: 2px 0; border-radius: 10px; }
+.panel input[type="file"] { padding: 6px; font-size: 12.5px; }
+
+/* segmented buttons and preset chips */
+.panel .seg { margin: 6px 0 4px; }
+.panel .seg button { min-height: 32px; }
+.panel .presets { gap: 6px; margin-top: 4px; }
+.panel .presets.presets-2 { display: grid; grid-template-columns: 1fr 1fr; }
+.panel .presets button { padding: 6px 11px; font-size: 12.5px; min-height: 32px; color: var(--ink); }
+.panel .btn.wide { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; }
+
+/* "More options": a quiet link that opens a tinted box */
+.more { margin-top: 10px; }
+.more-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent-2); font-size: 12.5px; font-weight: 600;
+}
+.more-btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.more-btn:hover { text-decoration: underline; text-underline-offset: 2px; }
+.more-body { margin-top: 4px; padding: 2px 12px 10px; border-radius: 10px; background: var(--chip); animation: acc-in .16s ease-out; }
+.more-body .sub-h + .note { margin-top: 0; }
+
+/* ---------- section by section ---------- */
+/* the key: one line per row, in the line's colour */
+.panel .legend { gap: 2px; margin: 4px 0 2px; }
+.panel .legend li { font-size: 12.5px; gap: 8px; min-height: 20px; color: var(--ink); }
+.panel .legend i { width: 20px; }
+
+/* live trains */
+#live-sec .acc-title .live-badge { font-size: 9px; }
+.live-sec .tgl-main .tgl-txt { font-weight: 600; }
+.panel .live-status { margin: 8px 0 0; }
+#live-sec.is-on .acc-ico { box-shadow: inset 0 0 0 2px var(--accent); }
+#live-sec.is-on.is-open .acc-ico { box-shadow: none; }
+
+/* lost stations: two columns of closed stations */
+.panel .ghost-list { margin-top: 6px; }
+.panel .ghost-list button { min-height: 40px; }
+
+/* the archive's A and B */
+.panel .arch-field { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 8px; margin: 6px 0; }
+.panel .arch-field > span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); }
+.panel .arch-field-b > span { background: var(--accent-2); }
+.panel .links { margin: 6px 0 0; padding-left: 18px; }
+.panel .links li { margin: 5px 0; font-size: 13px; }
+
+/* ---------- foot: who this is (and isn't) ---------- */
+.pnl-foot { flex: none; padding: 8px 16px 10px; border-top: 1px solid var(--rule); font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.pnl-link { padding: 0; border: 0; background: none; color: var(--accent-2); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* ---------- keyboard focus: always visible ---------- */
+.panel :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.panel .acc-btn:focus-visible { outline-offset: -3px; border-radius: 6px; }
+.panel input[type="checkbox"][role="switch"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+/* ---------- the button that opens it (top bar) ---------- */
+#btn-panel { position: relative; }
+#btn-panel svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; }
+#btn-panel[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+/* a red dot when something in the panel needs a look (every line switched off) */
+#btn-panel.needs-look::after {
+  content: ""; position: absolute; top: 5px; right: 5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 2px var(--panel-solid);
+}
+
+/* ---------- phones: a sheet that rises from the timeline ---------- */
+@media (max-width: 760px) {
+  .panel {
+    top: auto; left: 8px; right: 8px; width: auto; bottom: calc(var(--tl-h) + 18px);
+    max-height: calc(100% - var(--tl-h) - 18px - 168px); border-radius: 18px;
+    box-shadow: 0 -6px 30px rgba(20, 22, 30, .22), 0 2px 6px rgba(20, 22, 30, .1);
+    z-index: 17;   /* over the archive's cards and strip */
+  }
+  .panel.collapsed { transform: translateY(18px); }
+  /* while the sheet is up it owns the space above the timeline: the 3D view's how-to-drag tip and the
+     passport's "next stop?" suggestion (css/features/passport.css) would sit on top of it */
+  #app:not(.panel-hidden) #depth-hint, #app:not(.panel-hidden) .pp-nudge { display: none; }
+  .pnl-head { padding: 6px 6px 6px 16px; }
+  .pnl-title { font-size: 18px; }
+  .pnl-reset { height: 44px; padding: 0 14px 0 12px; font-size: 13px; }
+  .pnl-close { width: 44px; height: 44px; font-size: 15px; }
+  .acc-btn { min-height: 60px; padding: 10px 14px 10px 12px; }
+  .acc-hint { font-size: 12.5px; }
+  .tgl { min-height: 48px; }
+  .panel .seg button { min-height: 44px; font-size: 13px; }
+  .panel .presets button { min-height: 44px; padding: 8px 14px; font-size: 13px; }
+  .panel select, .panel input[type="text"] { height: 46px; font-size: 16px; }   /* 16px: iOS doesn't zoom in on focus */
+  .panel input[type="range"] { height: 44px; }
+  .more-btn { min-height: 44px; font-size: 13.5px; }
+  .pnl-link { min-height: 32px; }
+  .panel .ghost-list button { min-height: 48px; }
+  .panel .btn { min-height: 44px; }
+  .panel .legend li { min-height: 24px; font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .panel.collapsed, .acc-ico, .acc-chev, .more-btn svg, .tgl-dot { transition: none; }
+  .acc-body, .more-body { animation: none; }
+}
+
+/* ---------- a phone held sideways: a column down the right that scrolls as one, under its head ----------
+   (there isn't the height for a fixed head and foot with the sections scrolling between them) */
+@media (max-height: 500px) and (min-width: 560px) {
+  .panel {
+    top: 60px; bottom: auto; left: auto; right: 8px; width: 320px; border-radius: var(--radius);
+    max-height: calc(100% - 60px - var(--tl-h) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .panel.collapsed { transform: translateX(14px); }
+  .pnl-head { position: sticky; top: 0; z-index: 3; background: var(--panel-solid); }
+  .pnl-body { flex: none; overflow: visible; }
+}

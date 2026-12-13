@@ -1,0 +1,27 @@
+victoria: 26 trains, feed timestamp 2026-11-17T20:01:07.966Z (74s old), 0 predictions without a usable vehicleId
+  #226             to Brixton                at Seven Sisters   [-0.07248, 51.5836]  text="Between Tottenham Hale and Seven Sisters"
+  #270             to Brixton                at Finsbury Park   [-0.10634, 51.56464]  text="At Finsbury Park"  {text(at)}
+  #225             to Brixton                at Highbury & Islington   [-0.10375, 51.547]  text="At Highbury & Islington"  {text(at)}
+  #241             to Brixton                between Blackhorse Road and Tottenham Hale, about 35% of the way   [-0.04741, 51.5875]  text="Left Blackhorse Road"  {countdown+distance-runtime}
+  #242             to Brixton                between Vauxhall and Stockwell, about 69% of the way   [-0.12268, 51.47619]  text="Between Vauxhall and Stockwell"
+  #276             to Brixton                at King's Cross St. Pancras   [-0.12294, 51.5306]  text="Between Highbury & Islington and Kings Cross St. P"
+  #236             to Brixton                at Victoria   [-0.14323, 51.49636]  text="At Victoria"  {text(at)}
+  #271             to Brixton                at Pimlico   [-0.13295, 51.48889]  text="At Pimlico"  {text(at)}
+  #266             to Brixton                at Green Park   [-0.14312, 51.50656]  text="Between Oxford Circus and Green Park"
+  #240             to Brixton                between Seven Sisters and Finsbury Park, about 39% of the way   [-0.08576, 51.57617]  text="Between Seven Sisters and Finsbury Park"
+  #237             to Brixton                between Euston and Warren Street, about 58% of the way   [-0.13651, 51.52623]  text="Between Kings Cross St. Pancras and Euston"  {countdown (text disagrees: Between Kings Cross St. Pancras and Euston)}
+  #214             to Brixton                at Oxford Circus   [-0.14208, 51.51531]  text="Between Warren Street and Oxford Circus"
+  #234             to Brixton                at Brixton   [-0.11487, 51.46261]  text="Between Stockwell and Brixton"
+  #217             to Walthamstow Central    at Victoria   [-0.14323, 51.49636]  text="Between Pimlico and Victoria"
+  #227             to Walthamstow Central    between Finsbury Park and Seven Sisters, about 72% of the way   [-0.08188, 51.57833]  text="Between Finsbury Park and Seven Sisters"
+  #230             to Walthamstow Central    at Finsbury Park   [-0.10634, 51.56464]  text="Between Highbury & Islington and Finsbury Park"
+  #232             to Walthamstow Central    at Euston   [-0.13429, 51.52843]  text="At Euston"  {text(at)}
+  #274             to Walthamstow Central    at Oxford Circus   [-0.14208, 51.51531]  text="At Oxford Circus"  {text(at)}
+  #273             to Walthamstow Central    at Highbury & Islington   [-0.10375, 51.547]  text="Between Kings Cross St. Pancras and Highbury & Isl"
+  #212             to Walthamstow Central    between Blackhorse Road and Walthamstow Central, about 35% of the way   [-0.03342, 51.5859]  text="Between Tottenham Hale and Blackhorse Road"  {countdown (text disagrees: Between Tottenham Hale and Blackhorse Road)}
+  #275             to Walthamstow Central    between Pimlico and Victoria, about 35% of the way   [-0.13656, 51.49151]  text="Approaching Pimlico"
+  #210             to Walthamstow Central    at Highbury & Islington   [-0.10375, 51.547]  text="At Highbury & Islington"  {text(at)}
+  #213             to Walthamstow Central    at Stockwell   [-0.1225, 51.47218]  text="Brixton Area"  {countdown+distance-runtime}
+  #216             to Walthamstow Central    at Green Park   [-0.14312, 51.50656]  text="At Green Park"  {text(at)}
+  #272             to Walthamstow Central    at Seven Sisters   [-0.07248, 51.5836]  text="At Seven Sisters"  {text(at)}
+  #235             to Walthamstow Central    at Tottenham Hale   [-0.05987, 51.58843]  text="At Tottenham Hale"  {text(at)}

@@ -1,0 +1,220 @@
+/* Name the stations (js/features/namegame.js): the quiz sheet, its bars, and the pops on the map. */
+
+.hub-sheet.ng { --ng-ok: #1f8a4c; --ng-warn: var(--accent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hub-sheet.ng { --ng-ok: #4cc27f; } }
+:root[data-theme="dark"] .hub-sheet.ng { --ng-ok: #4cc27f; }
+
+/* ---- buttons ---- */
+.ng .ng-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--chip); color: var(--ink); font: 600 13px/1.1 var(--font);
+  cursor: pointer; transition: background-color .12s ease, border-color .12s ease, transform .08s ease;
+}
+.ng .ng-btn:hover { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.ng .ng-btn:active { transform: translateY(1px); }
+.ng .ng-btn:focus-visible, .ng button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ng .ng-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ng .ng-btn.primary:hover { filter: brightness(1.06); }
+.ng .ng-btn.ng-warn { color: var(--ng-warn); }
+.ng .ng-btn[data-sure="1"] { background: var(--ng-warn); border-color: var(--ng-warn); color: #fff; }
+.ng .ng-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ng .ng-col { display: grid; gap: 8px; }
+.ng .ng-fine { display: block; margin: 6px 0 0; font-size: 11.5px; color: var(--ink-3); }
+.ng .ng-link { border: 0; background: none; padding: 0; color: var(--accent-2); font: 600 12.5px var(--font); text-decoration: underline; cursor: pointer; }
+.ng .hub-sheet-foot { display: flex; }
+.ng .ng-go { flex: 1; min-height: 44px; font-size: 14.5px; }
+.ng .ng-actions { display: flex; gap: 6px; flex: 1; }
+.ng .ng-actions .ng-btn { flex: 1 1 0; padding: 0 8px; }
+
+/* ---- start screen ---- */
+.ng-intro { margin: 0 0 12px; color: var(--ink-2); line-height: 1.45; }
+.ng-h { margin: 14px 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.ng-resume {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 0 6px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel-solid)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.ng-resume > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ng-resume span { font-size: 12px; color: var(--ink-2); }
+.ng-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ng-kind {
+  display: grid; gap: 3px; text-align: left; padding: 10px 12px; min-height: 58px; border: 1.5px solid var(--rule); border-radius: 12px;
+  background: var(--panel-solid); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease;
+}
+.ng-kind b { font-size: 13.5px; }
+.ng-kind small { font-size: 11.5px; color: var(--ink-2); }
+.ng-kind:hover { border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+.ng-kind[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.ng-opt { display: grid; gap: 6px; margin-top: 12px; }
+.ng-opt[hidden] { display: none; }
+.ng-lab { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ng-seg { display: flex; padding: 3px; gap: 3px; border-radius: 11px; background: var(--chip); }
+.ng-seg button {
+  flex: 1; min-height: 34px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: 600 12.5px var(--font); cursor: pointer;
+}
+.ng-seg button[aria-checked="true"] { background: var(--panel-solid); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.ng-linegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ng-lineopt {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px 0 8px; text-align: left;
+  border: 1.5px solid var(--rule); border-radius: 10px; background: var(--panel-solid); color: var(--ink); font: 600 12.5px var(--font); cursor: pointer;
+}
+.ng-lineopt i { flex: none; width: 6px; align-self: stretch; margin: 7px 0; border-radius: 3px; background: var(--c); }
+.ng-lineopt span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-lineopt small { color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ng-lineopt[aria-checked="true"] { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.ng-lineopt.is-dark[aria-checked="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent); }
+.ng-years { display: flex; flex-wrap: wrap; gap: 6px; }
+.ng-years button {
+  min-height: 32px; padding: 0 11px; border: 1.5px solid var(--rule); border-radius: 999px; background: var(--panel-solid); color: var(--ink);
+  font: 600 12.5px var(--font); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.ng-years button[aria-checked="true"] { border-color: var(--accent); color: var(--accent); }
+.ng-yearpick { display: grid; gap: 4px; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.ng-yearpick output { font: 800 15px var(--display); color: var(--ink); margin-left: 4px; }
+.ng-yearpick input { width: 100%; accent-color: var(--accent); }
+.ng-yearnote-s { margin: 0; font-size: 12px; color: var(--ink-2); }
+.ng-best { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.ng-best:empty { display: none; }
+
+/* ---- playing ---- */
+.ng-entry { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 2px 16px 6px; background: var(--panel-solid); }
+.ng-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.ng-what { font-size: 12px; font-weight: 600; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-clock { font: 700 13px var(--font); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.ng-clock.is-low { color: var(--ng-warn); }
+.ng-input {
+  width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 2px solid var(--rule); border-radius: 12px;
+  background: var(--paper); color: var(--ink); font: 600 17px var(--font); outline: none; transition: border-color .12s ease, box-shadow .12s ease;
+}
+.ng-input::placeholder { color: var(--ink-3); font-weight: 500; }
+.ng-input:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-2) 18%, transparent); }
+.ng-input.is-dup { border-color: #d98a00; }
+.ng-fb { min-height: 20px; margin: 7px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.ng-fb b { color: var(--ink); }
+.ng-fb small { display: block; color: var(--ink-3); font-size: 12px; }
+.ng-fb small:empty { display: none; }
+.ng-fb[data-kind="ok"] .ng-tick { color: var(--ng-ok); font-weight: 800; }
+.ng-fb[data-kind="dup"] { color: #b06d00; }
+.ng-fb[data-kind="bad"] { color: var(--ng-warn); }
+.ng-fb .ng-x { font-weight: 700; color: var(--ink-2); font-size: 12px; }
+.ng-cheer { display: block; margin-top: 3px; font-weight: 700; color: var(--ng-ok); }
+.ng-chips { display: inline-flex; gap: 3px; vertical-align: 1px; margin-left: 2px; }
+.ng-chips i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--panel-solid); }
+.ng-chips i.is-dark { box-shadow: 0 0 0 1.5px var(--panel-solid), 0 0 0 2.5px color-mix(in srgb, var(--ink) 35%, transparent); }
+
+.ng-total { margin: 6px 0 4px; }
+.ng-count { display: flex; align-items: baseline; gap: 6px; }
+.ng-count b { display: inline-block; font: 800 34px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ng-count span { font: 700 16px var(--display); color: var(--ink-2); }
+.ng-count .ng-pct { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ng-count .ng-hintcount { font: 600 11px var(--font); padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, #d98a00 18%, transparent); color: #a86400; }
+.ng-bar, .ng-lb { position: relative; height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.ng-bar { margin-top: 6px; }
+.ng-bar i, .ng-lb i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; transition: width .3s ease; }
+.ng-bar i { background: var(--accent); }
+.ng-yearnote { margin: 8px 0 0; padding: 7px 10px; border-radius: 9px; background: var(--chip); font-size: 12.5px; color: var(--ink-2); }
+.ng-yearnote[hidden] { display: none; }
+
+.ng-hintbox { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, #d98a00 55%, transparent); background: color-mix(in srgb, #d98a00 7%, var(--panel-solid)); }
+.ng-hintbox[hidden] { display: none; }
+.ng-hintfor { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-2); }
+.ng-pattern { margin: 0 0 8px; }
+.ng-pattern:empty { display: none; }
+.ng-pat { display: block; font: 700 19px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .14em; color: var(--ink); word-break: break-word; }
+.ng-pattern small { font-size: 11.5px; color: var(--ink-3); }
+
+.ng-lineshead { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.ng-lineshead small { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.ng-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ng-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n c" "b b"; gap: 4px 8px; width: 100%; padding: 6px 8px;
+  border: 1.5px solid transparent; border-radius: 9px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+button.ng-line:hover { background: var(--chip); }
+.ng-line[aria-pressed="true"] { border-color: color-mix(in srgb, #d98a00 70%, transparent); background: color-mix(in srgb, #d98a00 8%, transparent); }
+.ng-ln { grid-area: n; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ng-ln i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.ng-lc { grid-area: c; font-size: 12px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ng-lb { grid-area: b; height: 6px; }
+.ng-lb i { background: var(--c); }
+/* the Northern line is black: on the dark interface its swatch and bar get a pale edge so they still show */
+.ng-line.is-dark .ng-ln i, .ng-line.is-dark .ng-lb i, .ng-lineopt.is-dark i { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
+.ng-line.is-done .ng-lc::after { content: " ✓"; color: var(--ng-ok); font-weight: 800; }
+.ng-line.is-done .ng-lb { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent); }
+
+.ng-pause { padding: 18px 4px 6px; text-align: center; }
+.ng-pause[hidden] { display: none; }
+.ng-pause-t { margin: 0; font: 800 26px var(--display); }
+.ng-pause-s { margin: 4px 0 14px; color: var(--ink-2); }
+.ng-pause .ng-btn { min-height: 44px; }
+.hub-sheet.ng-paused .ng-play > :not(.ng-pause), .hub-sheet.ng-paused .hub-sheet-foot { display: none; }
+@media (hover: none) and (pointer: coarse) { .ng-pause .ng-fine { display: none; } }   /* no Esc key on a phone */
+
+/* ---- results ---- */
+.ng-result { text-align: center; padding-top: 4px; }
+.ng-kicker { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ng-rt { margin: 4px 0 2px; font: 800 21px/1.2 var(--display); }
+.ng-big { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
+.ng-big b { font: 800 52px/1.05 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ng-big span { font: 700 22px var(--display); color: var(--ink-2); }
+.ng-sub { margin: 2px 0 6px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ng-pb { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2); }
+.ng-pb.is-new { display: inline-block; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ng-ok) 16%, transparent); color: var(--ng-ok); font-weight: 800; }
+.ng-result .ng-lines { text-align: left; margin-top: 4px; }
+.ng-lines.is-static .ng-line { cursor: default; padding: 4px 8px; }
+.ng-missed { margin: 12px 0 0; text-align: left; border-top: 1px solid var(--rule); padding-top: 8px; }
+.ng-missed summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.ng-missed summary small { font-weight: 500; color: var(--ink-3); margin-left: 4px; }
+.ng-missed ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.ng-missed button {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 2px 6px; border: 0; border-radius: 7px;
+  background: none; color: #b3121e; font: 600 12.5px var(--font); text-align: left; cursor: pointer;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ng-missed button { color: #ff7a83; } }
+:root[data-theme="dark"] .ng-missed button { color: #ff7a83; }
+.ng-missed button:hover { background: var(--chip); }
+.ng-missed button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-missed .ng-chips { margin: 0; flex: none; }
+.ng-share { margin: 14px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--chip); text-align: left; }
+.ng-sharetext { margin: 0 0 8px; font-size: 13px; line-height: 1.4; user-select: all; }
+.ng-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.ng-confetti i { position: absolute; top: -12px; left: var(--x); width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: ng-fall 1.9s var(--d) ease-in forwards; }
+@keyframes ng-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(380px) rotate(var(--r)); } }
+
+/* ---- on the map ---- */
+.ng-pop, .ng-flash { position: absolute; width: 26px; height: 26px; pointer-events: none; }
+.ng-pop::before, .ng-flash::before, .ng-flash::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.ng-pop::before { border: 3px solid var(--c); animation: ng-pop .75s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes ng-pop { 0% { transform: scale(.25); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
+.ng-flash::before { border: 3px solid #d98a00; animation: ng-flash .95s ease-out 3; }
+.ng-flash::after { inset: 8px; background: #d98a00; animation: ng-dot .95s ease-in-out 3 alternate; }
+@keyframes ng-flash { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes ng-dot { from { opacity: .95; } to { opacity: .25; } }
+
+/* ---- phones ---- */
+@media (max-width: 760px) {
+  /* while playing, leave the map as much room as the box and the score allow */
+  .hub-sheet.ng.ng-playing, .hub-sheet.ng.ng-paused { max-height: 38vh; }
+  .hub-sheet.ng.ng-playing .hub-sheet-head { padding-top: 8px; padding-bottom: 4px; }
+  .hub-sheet.ng.ng-playing .hub-sheet-head h2 { font-size: 16px; }
+  .hub-sheet.ng.ng-playing .hub-sheet-foot { padding-top: 8px; padding-bottom: 8px; }
+  .ng .ng-btn { min-height: 44px; }
+  .ng .ng-actions .ng-btn { font-size: 12.5px; padding: 0 4px; }
+  .ng-kind { min-height: 64px; }
+  .ng-seg button, .ng-years button, .ng-lineopt { min-height: 44px; }
+  .ng-line { padding: 8px; }
+  .ng-input { font-size: 17px; }   /* 16px or more, so the phone doesn't zoom in on it */
+  .ng-count b { font-size: 28px; }
+  .ng-missed button { min-height: 40px; }
+  /* the on-screen keyboard is up: sit on top of it, with just the box, the feedback and the count */
+  .hub-sheet.ng.ng-kb { bottom: calc(var(--ng-kb, 0px) + 6px); max-height: calc(var(--ng-vvh, 60vh) - 70px); }
+  .hub-sheet.ng.ng-kb.ng-playing .hub-sheet-head,
+  .hub-sheet.ng.ng-kb.ng-playing .hub-sheet-foot,
+  .hub-sheet.ng.ng-kb .ng-lineshead, .hub-sheet.ng.ng-kb .ng-lines, .hub-sheet.ng.ng-kb .ng-hintbox, .hub-sheet.ng.ng-kb .ng-yearnote { display: none; }
+  .hub-sheet.ng.ng-kb .ng-entry { padding-top: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng .ng-btn, .ng-kind, .ng-input, .ng-bar i, .ng-lb i { transition: none; }
+  .ng-confetti, .ng-pop, .ng-flash::before { display: none; }
+  .ng-flash::after { animation: none; opacity: .9; }
+}

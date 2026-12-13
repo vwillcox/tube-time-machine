@@ -1,0 +1,76 @@
+/* Rolling stock gallery (js/features/stockgallery.js) */
+
+.hub-sheet.is-wide[data-feature="stockgallery"] { width: min(620px, calc(100% - 24px)); }
+.hub-sheet[data-feature="stockgallery"] .hub-sheet-body { padding-top: 2px; }
+
+.sg-view {
+  position: relative; height: 300px; margin: 0 -4px 10px; border-radius: 12px; overflow: hidden;
+  background: #1b1e24; touch-action: none; user-select: none;
+}
+.sg-view canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
+.sg-view canvas:active { cursor: grabbing; }
+.sg-status {
+  position: absolute; inset: 0; display: grid; place-items: center; color: #c9ced8; font-size: 13px; pointer-events: none;
+}
+.sg-status[hidden] { display: none; }
+.sg-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.sg-seg { display: flex; background: rgba(15, 17, 21, .72); border-radius: 999px; padding: 2px; backdrop-filter: blur(6px); }
+.sg-seg button, .sg-spin {
+  border: 0; background: transparent; color: #dfe3ea; font: 600 12px/1 var(--sans, inherit); padding: 7px 11px;
+  border-radius: 999px; cursor: pointer; min-height: 30px;
+}
+.sg-seg button[aria-pressed="true"] { background: #f2f3f5; color: #15171b; }
+.sg-spin { display: grid; place-items: center; background: rgba(15, 17, 21, .72); width: 34px; padding: 0; backdrop-filter: blur(6px); }
+.sg-spin[aria-pressed="true"] { color: #ffd34d; }
+.sg-spin[hidden] { display: none; }
+.sg-seg button:focus-visible, .sg-spin:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px; }
+
+.sg-labels { position: absolute; inset: 0; pointer-events: none; }
+.sg-labels[hidden] { display: none; }
+.sg-label {
+  position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  width: max-content; color: #e9ecf1; font-size: 11px; line-height: 1.2; text-align: center; text-shadow: 0 1px 2px #000;
+}
+.sg-label small { color: #aab1bd; font-size: 10px; }
+.sg-label.is-on b { color: #ffd34d; }
+
+.sg-strip {
+  display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+  padding: 2px 2px 8px; margin: 0 -2px 6px; scroll-snap-type: x proximity;
+}
+.sg-chip {
+  flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 104px; padding: 8px 10px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-solid); color: var(--ink); font: inherit;
+  text-align: left; cursor: pointer; scroll-snap-align: start;
+}
+.sg-chip { width: 132px; }
+.sg-thumb {
+  display: block; width: calc(100% + 12px); height: auto; aspect-ratio: 16 / 9; margin: -4px -6px 2px; border-radius: 7px;
+  background: #1b1e24; object-fit: cover;
+}
+.sg-chip b { font-size: 13px; line-height: 1.2; }
+.sg-chip small { font-size: 11px; color: var(--ink-3, #777); }
+.sg-chip:hover { border-color: var(--ink-3, #999); }
+.sg-chip.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sg-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sg-dots { display: flex; gap: 3px; height: 6px; }
+.sg-dots i { width: 14px; height: 4px; border-radius: 2px; }
+
+.sg-facts h3 { margin: 2px 0 6px; font: 800 18px/1.15 var(--display); letter-spacing: -.01em; }
+.sg-lines { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.sg-line { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 6px; border-radius: 999px; background: var(--chip); font-size: 12px; }
+.sg-line::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.sg-facts dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.sg-facts dt { color: var(--ink-3, #777); }
+.sg-facts dd { margin: 0; }
+.sg-note { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2, #555); }
+.sg-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.sg-credit { margin: 0; font-size: 11px; color: var(--ink-3, #888); }
+
+@media (max-width: 760px) {
+  .sg-view { height: 210px; }
+  .sg-label { font-size: 10px; }
+  .sg-label small { display: none; }
+  .sg-chip { min-width: 96px; width: 116px; padding: 7px 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-strip { scroll-behavior: auto; } }

@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tube Time Machine</title>
+<meta name="description" content="Travel through 160 years of London's Underground: blend historic maps with modern London and dive into a 3D cross-section of the tunnels beneath the city.">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/panel.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
+<!-- fetch what boot needs at once and side by side, rather than each module only once the one importing it
+     has arrived, and the data only once every module has (these must stay after the import map) -->
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/network.js">
+<link rel="modulepreload" href="js/map2d.js">
+<link rel="modulepreload" href="js/slice.js">
+<link rel="modulepreload" href="js/terrain.js">
+<link rel="modulepreload" href="js/archive.js">
+<link rel="modulepreload" href="js/about.js">
+<link rel="modulepreload" href="js/search.js">
+<link rel="modulepreload" href="js/ghosts.js">
+<link rel="modulepreload" href="js/live.js">
+<link rel="modulepreload" href="js/future.js">
+<link rel="modulepreload" href="js/hub.js">
+<link rel="preload" href="data/network.json" as="fetch" crossorigin>
+<link rel="preload" href="data/maps.json" as="fetch" crossorigin>
+<link rel="preload" href="data/future.json" as="fetch" crossorigin>
+<link rel="preload" href="data/thames.json" as="fetch" crossorigin>
+</head>
+<body>
+<div id="app" class="panel-hidden" data-mode="map">
+
+  <!-- ===== 2D map ===== -->
+  <div id="map" class="stage" aria-label="Map of London"></div>
+
+  <!-- ===== 3D depth ===== -->
+  <div id="depth" class="stage" hidden>
+    <div id="depth-canvas"></div>
+    <div id="depth-labels"></div>
+    <div id="depth-hint" class="hint">Drag to orbit · right-drag to pan · scroll to zoom</div>
+    <div id="depth-ruler" aria-hidden="true"></div>
+  </div>
+
+  <!-- ===== Archive ===== -->
+  <div id="archive" class="stage" hidden>
+    <div class="arch-view" id="arch-view" aria-label="Historic map viewer">
+      <div class="arch-layers" id="arch-layers"></div>
+      <div class="arch-swipe-handle" id="arch-handle" hidden>
+        <span class="arch-knob" id="arch-knob"><b class="arch-htag a" id="arch-htag-a"></b><b class="arch-htag b" id="arch-htag-b"></b></span>
+      </div>
+      <div class="seg arch-mini" id="arch-mode-mini" role="group" aria-label="Compare mode">
+        <button data-am="fade" aria-pressed="true">Fade</button>
+        <button data-am="swipe" aria-pressed="false">Swipe</button>
+      </div>
+      <button class="arch-refollow" id="arch-refollow" hidden>Follow the timeline again</button>
+      <div class="arch-tools" role="group" aria-label="Zoom">
+        <button data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+        <button data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+        <button data-zoom="fit" title="Fit to screen (0 or double-click)" aria-label="Fit to screen">⤢</button>
+      </div>
+      <div class="arch-hint" id="arch-hint" hidden></div>
+      <div class="arch-note" id="arch-note" hidden></div>
+      <p class="arch-empty" id="arch-empty" hidden>No archive maps to show yet.</p>
+    </div>
+    <div class="arch-dock">
+      <div class="arch-card" id="arch-cap-a"></div>
+      <div class="arch-strip" id="arch-strip" aria-label="All maps in the archive"></div>
+      <div class="arch-card" id="arch-cap-b"></div>
+    </div>
+  </div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M6 2H26A4 4 0 0 1 30 6V30H24V18A8 8 0 0 0 8 18V30H2V6A4 4 0 0 1 6 2ZM4.25 18A11.75 11.75 0 0 1 27.75 18H26.25A10.25 10.25 0 0 0 5.75 18Z"/><g class="bm-hands"><path d="M16 20.5V13.2M16 20.5H20.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="20.5" r="2" fill="currentColor"/></g></svg>
+      <div>
+        <h1>Tube Time Machine</h1>
+        <p class="sub">160 years of London underground</p>
+      </div>
+    </div>
+    <nav class="modes" role="tablist" aria-label="View">
+      <button role="tab" data-mode="map" aria-selected="true">Map</button>
+      <button role="tab" data-mode="depth" aria-selected="false">3D depth</button>
+      <button role="tab" data-mode="archive" aria-selected="false">Map archive</button>
+    </nav>
+    <div class="search" id="search" role="search">
+      <button class="icon-btn search-toggle" id="search-toggle" type="button" aria-label="Find a station" aria-controls="search-box" aria-expanded="false" title="Find a station (/)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4 20.5 20.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <div class="search-box" id="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4 20.5 20.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <input type="search" id="search-input" role="combobox" aria-label="Find a station" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Find a station…">
+        <kbd class="search-key" aria-hidden="true">/</kbd>
+        <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>✕</button>
+        <div class="search-drop" id="search-drop" hidden>
+          <ul class="search-list" id="search-list" role="listbox" aria-label="Matching stations"></ul>
+          <p class="search-empty" id="search-empty" hidden></p>
+          <p class="search-hint" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> to choose · <kbd>Enter</kbd> to show · <kbd>Esc</kbd> to close</p>
+        </div>
+      </div>
+      <div class="search-card" id="search-card" hidden></div>
+      <span class="search-sr" id="search-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-about" title="About, sources and licences" aria-label="About">?</button>
+      <button class="icon-btn" id="btn-panel" type="button" title="Show or hide the controls: lines, old maps, live trains and more" aria-label="Controls" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="8.8" cy="17" r="2.2"/></svg></button>
+    </div>
+  </header>
+
+  <!-- ===== Side panel (css/panel.css; wired up by buildPanel() in js/main.js) ===== -->
+  <!-- An accordion: one section open at a time. data-show lists the views a section (or row) belongs to. -->
+  <aside class="panel collapsed" id="panel" aria-labelledby="pnl-title">
+    <header class="pnl-head">
+      <h2 class="pnl-title" id="pnl-title"><span data-show="map">Map controls</span><span data-show="depth">3D controls</span><span data-show="archive">Archive controls</span></h2>
+      <button type="button" class="pnl-reset" id="pnl-reset" title="Put this view's settings back to how they started">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/></svg>Reset
+      </button>
+      <button type="button" class="pnl-close" id="pnl-close" aria-label="Close the controls" title="Close (Esc)">✕</button>
+    </header>
+
+    <div class="pnl-body" id="pnl-body">
+      <p class="pnl-alert" id="pnl-alert" role="status" data-show="map depth" hidden>Every line is switched off, so there's nothing to see.
+        <button type="button" class="btn small primary" id="pnl-alert-fix">Show all the lines</button></p>
+
+      <!-- ===== 3D: the view, the area, the cut ===== -->
+      <section class="acc" id="acc-view" data-acc="view" data-show="depth">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-view-btn" aria-expanded="false" aria-controls="acc-view-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">3D view</span><span class="acc-hint">Camera, depth and see-through</span></span>
+          <span class="acc-status" id="st-view"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-view-body" role="region" aria-labelledby="acc-view-btn" hidden>
+          <h4 class="sub-h">Look from</h4>
+          <div class="presets presets-2" id="cam-presets" role="group" aria-label="Camera">
+            <button type="button" data-cam="above">Above</button>
+            <button type="button" data-cam="oblique">Bird's eye</button>
+            <button type="button" data-cam="side">The side</button>
+            <button type="button" data-cam="under">Underground</button>
+          </div>
+          <label class="slider" for="rng-exag">
+            <span>Stretch the depths <output id="out-exag">8×</output></span>
+            <input type="range" id="rng-exag" min="1" max="20" step="1" value="8">
+          </label>
+          <p class="note" id="exag-note">Depths are stretched 8× so you can see them. Set it to 1× for true scale.</p>
+          <label class="slider" for="rng-ground">
+            <span>See through the ground <output id="out-ground">35%</output></span>
+            <input type="range" id="rng-ground" min="0" max="100" value="35">
+          </label>
+          <div class="more">
+            <button type="button" class="more-btn" data-more="view" aria-expanded="false" aria-controls="more-view">More options <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="more-body" id="more-view" hidden>
+              <label class="slider" for="rng-tube">
+                <span>Tunnel size <output id="out-tube">×6</output></span>
+                <input type="range" id="rng-tube" min="1" max="12" value="6">
+              </label>
+              <div class="tgl-list">
+                <label class="tgl"><span class="tgl-txt">Geology on the cut face</span><input type="checkbox" role="switch" id="opt-strata" checked></label>
+                <label class="tgl"><span class="tgl-txt">Station names</span><input type="checkbox" role="switch" id="opt-3dlabels" checked></label>
+                <label class="tgl"><span class="tgl-txt">Station shafts<small>The lifts and stairs down to the platforms</small></span><input type="checkbox" role="switch" id="opt-shafts" checked></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="acc" id="acc-area" data-acc="area" data-show="depth">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-area-btn" aria-expanded="false" aria-controls="acc-area-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Area</span><span class="acc-hint">Which part of London to build</span></span>
+          <span class="acc-status" id="st-area"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-area-body" role="region" aria-labelledby="acc-area-btn" hidden>
+          <div class="presets" id="depth-areas"></div>
+          <p class="note">Bigger areas take a few seconds longer to build.</p>
+        </div>
+      </section>
+
+      <section class="acc" id="acc-cut" data-acc="cut" data-show="depth">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-cut-btn" aria-expanded="false" aria-controls="acc-cut-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.8"/><circle cx="6" cy="17" r="2.8"/><path d="M8.3 8.6 20 17M8.3 15.4 20 7"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Cut it open</span><span class="acc-hint">See the tunnels side-on</span></span>
+          <span class="acc-status" id="st-cut"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-cut-body" role="region" aria-labelledby="acc-cut-btn" hidden>
+          <label class="tgl"><span class="tgl-txt">Cut the ground open</span><input type="checkbox" role="switch" id="opt-cut"></label>
+          <label class="slider" for="rng-cut">
+            <span>Where to cut</span>
+            <input type="range" id="rng-cut" min="-100" max="100" value="0">
+          </label>
+          <label class="slider" for="rng-cutang">
+            <span>Cut angle <output id="out-cutang">0°</output></span>
+            <input type="range" id="rng-cutang" min="0" max="179" value="0">
+          </label>
+          <p class="note">Tip: draw a slice on the map, then press “View in 3D” to cut along it.</p>
+        </div>
+      </section>
+
+      <!-- ===== map and 3D: the lines ===== -->
+      <section class="acc" id="acc-lines" data-acc="lines" data-show="map depth">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-lines-btn" aria-expanded="false" aria-controls="acc-lines-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.3" stroke-width="2.8"/><path d="M2.5 12h19" stroke-width="3.2" stroke-linecap="butt"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Lines</span><span class="acc-hint">Railways to show, and the key</span></span>
+          <span class="acc-status" id="st-lines"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-lines-body" role="region" aria-labelledby="acc-lines-btn" hidden>
+          <div class="tgl-list" id="group-chips" role="group" aria-label="Railways to show">
+            <label class="tgl"><i class="tgl-dot" style="--c:#dc241f" aria-hidden="true"></i><span class="tgl-txt">Underground</span><input type="checkbox" role="switch" data-group="tube" checked></label>
+            <label class="tgl"><i class="tgl-dot" style="--c:#00a4a7" aria-hidden="true"></i><span class="tgl-txt">DLR</span><input type="checkbox" role="switch" data-group="dlr" checked></label>
+            <label class="tgl"><i class="tgl-dot" style="--c:#ee7c0e" aria-hidden="true"></i><span class="tgl-txt">London Overground</span><input type="checkbox" role="switch" data-group="overground" checked></label>
+            <label class="tgl"><i class="tgl-dot" style="--c:#6950a1" aria-hidden="true"></i><span class="tgl-txt">Elizabeth line</span><input type="checkbox" role="switch" data-group="elizabeth" checked></label>
+          </div>
+          <div class="tgl-list" data-show="map">
+            <label class="tgl"><span class="tgl-txt">Station names</span><input type="checkbox" role="switch" id="opt-labels" checked></label>
+            <label class="tgl"><span class="tgl-txt">Closed lines as ghosts<small>Faint dashes where railways used to run</small></span><input type="checkbox" role="switch" id="opt-ghosts" checked></label>
+            <label class="tgl"><span class="tgl-txt">Every proposed extension<small>Or drag the timeline past today to see them year by year. Routes are indicative.</small></span><input type="checkbox" role="switch" id="opt-future"></label>
+          </div>
+          <div class="more">
+            <button type="button" class="more-btn" data-more="key" aria-expanded="false" aria-controls="more-key">Key: the lines open in <span id="legend-year">2026</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="more-body legend-wrap" id="more-key" hidden>
+              <ul class="legend" id="legend"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== map: old maps ===== -->
+      <section class="acc" id="acc-old" data-acc="old" data-show="map">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-old-btn" aria-expanded="false" aria-controls="acc-old-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Old maps</span><span class="acc-hint">Historic maps over London</span></span>
+          <span class="acc-status" id="st-old"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-old-body" role="region" aria-labelledby="acc-old-btn" hidden>
+          <label class="tgl"><span class="tgl-txt">Match the timeline year<small>Shows the old map closest to the year you're on</small></span><input type="checkbox" role="switch" id="opt-overlay-follow" checked></label>
+          <label class="fld"><span>Or choose one</span><select id="sel-overlay"></select></label>
+          <label class="slider" for="rng-overlay">
+            <span>How strongly it shows <output id="out-overlay">70%</output></span>
+            <input type="range" id="rng-overlay" min="10" max="100" value="70">
+          </label>
+          <p class="note" id="overlay-note"></p>
+          <div class="more">
+            <button type="button" class="more-btn" data-more="old" aria-expanded="false" aria-controls="more-old">More options <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="more-body" id="more-old" hidden>
+              <h4 class="sub-h">Old Ordnance Survey maps</h4>
+              <p class="note">The National Library of Scotland's georeferenced OS maps are free for non-commercial use with a free MapTiler key (cloud.maptiler.com).</p>
+              <label class="fld"><span>Your MapTiler key</span><input type="text" id="nls-key" placeholder="Paste your key here" autocomplete="off" spellcheck="false"></label>
+              <label class="fld"><span>OS map</span><select id="sel-nls">
+                <option value="">Off</option>
+                <option value="uk-oslondon1k1893">London 5ft:mile, 1893–96</option>
+                <option value="uk-osgb10k1888">Six-inch, 1888–1913</option>
+                <option value="uk-osgb25k1937">1:25,000, 1937–61</option>
+                <option value="uk-osgb63k1955">One-inch 7th series, 1955–61</option>
+              </select></label>
+              <label class="slider" for="rng-nls"><span>How strongly it shows <output id="out-nls">80%</output></span>
+                <input type="range" id="rng-nls" min="0" max="100" value="80"></label>
+              <h4 class="sub-h">Add your own map</h4>
+              <p class="note">Got a scan or a licensed copy of a Tube map? Load it here. It stays in your browser: drag the four corner pins to line it up.</p>
+              <input type="file" id="byo-file" accept="image/*" aria-label="Choose a map picture">
+              <label class="slider" for="rng-byo"><span>How strongly it shows <output id="out-byo">70%</output></span>
+                <input type="range" id="rng-byo" min="0" max="100" value="70"></label>
+              <button type="button" class="btn small" id="byo-remove" hidden>Remove my map</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== map and 3D: live trains (live.js fills it) ===== -->
+      <section class="acc live-sec" id="live-sec" data-acc="live" data-show="map depth">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-live-btn" aria-expanded="false" aria-controls="acc-live-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 20.5l1.5-4.5M15 20.5 13.5 16"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="2.6"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Live trains <span id="live-badge" class="live-badge" hidden>Live</span></span><span class="acc-hint">Where the trains are right now</span></span>
+          <span class="acc-status" id="st-live"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-live-body" role="region" aria-labelledby="acc-live-btn" hidden>
+          <label class="tgl tgl-main"><span class="tgl-txt">Show live trains</span><input type="checkbox" id="live-on" role="switch"></label>
+          <label class="fld"><span>Line</span><select id="live-line"></select></label>
+          <p id="live-status" class="live-status" aria-live="polite"></p>
+          <p id="live-msg" class="note" hidden></p>
+          <div class="more">
+            <button type="button" class="more-btn" data-more="tfl" aria-expanded="false" aria-controls="more-tfl">Optional: your free TfL key <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="more-body" id="more-tfl" hidden>
+              <p class="note">Live trains work without a key. If TfL asks the app to slow down, a free key from <a href="https://api-portal.tfl.gov.uk/" target="_blank" rel="noopener noreferrer">api-portal.tfl.gov.uk</a> (the “500 Requests per min” product) raises the limit. It's stored only in this browser and sent only to TfL.</p>
+              <label class="fld"><span>TfL app key</span><input type="text" id="tfl-key" placeholder="Paste your key here" autocomplete="off" spellcheck="false"></label>
+            </div>
+          </div>
+          <p class="note">Powered by TfL Open Data. Positions are estimated from TfL's arrival predictions, about a minute behind. Not affiliated with or endorsed by TfL.</p>
+        </div>
+      </section>
+
+      <!-- ===== map: lost stations (ghosts.js fills the list) ===== -->
+      <section class="acc ghost-tour" id="acc-ghosts" data-acc="ghosts" data-show="map">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-ghosts-btn" aria-expanded="false" aria-controls="acc-ghosts-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 20.5V11a6 6 0 0 1 12 0v9.5l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6z"/><path d="M10 10.5v.6M14 10.5v.6" stroke-width="2.4"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Lost stations</span><span class="acc-hint">Visit closed stations</span></span>
+          <span class="acc-status" id="st-ghosts"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-ghosts-body" role="region" aria-labelledby="acc-ghosts-btn" hidden>
+          <p class="note">Closed stations, and where their lines left the network. Pick one to fly there.</p>
+          <ul class="ghost-list" id="ghost-list"></ul>
+        </div>
+      </section>
+
+      <!-- ===== map: cross-sections ===== -->
+      <section class="acc" id="acc-slice" data-acc="slice" data-show="map">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-slice-btn" aria-expanded="false" aria-controls="acc-slice-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 8.5c2.5-1.6 4.5-1.6 7 0s4.5 1.6 7 0 3.5-1.6 5 0"/><circle cx="8" cy="15" r="2.6"/><circle cx="16" cy="16.5" r="2.6"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Cross-sections</span><span class="acc-hint">Slice through the ground</span></span>
+          <span class="acc-status" id="st-slice"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-slice-body" role="region" aria-labelledby="acc-slice-btn" hidden>
+          <button type="button" class="btn primary wide" id="btn-slice">✂ Draw your own slice</button>
+          <p class="note">Draw a line across London to see how deep the tunnels beneath it run.</p>
+          <h4 class="sub-h">Or try one of these</h4>
+          <div class="presets" id="slice-presets"></div>
+        </div>
+      </section>
+
+      <!-- ===== map: the look of the map ===== -->
+      <section class="acc" id="acc-style" data-acc="style" data-show="map">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-style-btn" aria-expanded="false" aria-controls="acc-style-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-1 1.3-2-.6-1.2.2-2.5 1.5-2.5H17a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><path d="M7.5 11.5h.01M10.5 7.5h.01M15.5 8h.01" stroke-width="2.6"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Map style</span><span class="acc-hint">Colours, and a diagram look</span></span>
+          <span class="acc-status" id="st-style"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-style-body" role="region" aria-labelledby="acc-style-btn" hidden>
+          <h4 class="sub-h">Background map</h4>
+          <div class="seg" id="base-style" role="group" aria-label="Background map style">
+            <button type="button" data-style="light" aria-pressed="true">Light</button>
+            <button type="button" data-style="voyager" aria-pressed="false">Colour</button>
+            <button type="button" data-style="dark" aria-pressed="false">Dark</button>
+            <button type="button" data-style="vintage" aria-pressed="false">Vintage</button>
+          </div>
+          <label class="slider" for="rng-base">
+            <span>Modern London <output id="out-base">100%</output></span>
+            <input type="range" id="rng-base" min="0" max="100" value="100">
+          </label>
+          <p class="note">Fade today's streets to see the lines, or an old map, more clearly.</p>
+          <label class="slider" for="rng-morph">
+            <span>Real geography ↔ Tube diagram <output id="out-morph">0%</output></span>
+            <input type="range" id="rng-morph" min="0" max="100" value="0">
+          </label>
+          <p class="note">Slide right to straighten the lines out like a Tube map.</p>
+        </div>
+      </section>
+
+      <!-- ===== archive ===== -->
+      <section class="acc" id="acc-compare" data-acc="compare" data-show="archive">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-compare-btn" aria-expanded="false" aria-controls="acc-compare-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M12 2.5v19"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Compare maps</span><span class="acc-hint">Fade or swipe between maps</span></span>
+          <span class="acc-status" id="st-compare"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-compare-body" role="region" aria-labelledby="acc-compare-btn" hidden>
+          <div class="seg" id="arch-mode" role="group" aria-label="Compare mode">
+            <button type="button" data-am="fade" aria-pressed="true">Cross-fade</button>
+            <button type="button" data-am="swipe" aria-pressed="false">Swipe</button>
+          </div>
+          <label class="tgl"><span class="tgl-txt">Match the timeline year<small>Steps through the maps as the years go by</small></span><input type="checkbox" role="switch" id="opt-arch-follow" checked></label>
+          <label class="slider" for="rng-ab"><span>Blend A ↔ B <output id="out-ab">50%</output></span>
+            <input type="range" id="rng-ab" min="0" max="100" value="50"></label>
+          <label class="arch-field arch-field-a"><span aria-hidden="true">A</span><select id="sel-a" aria-label="Map A"></select></label>
+          <label class="arch-field arch-field-b"><span aria-hidden="true">B</span><select id="sel-b" aria-label="Map B"></select></label>
+          <p class="note">Click a thumbnail to jump to that map. Shift-click to compare it with A. Use ← and → to step through the maps.</p>
+        </div>
+      </section>
+
+      <section class="acc" id="acc-copy" data-acc="copy" data-show="archive">
+        <h3 class="acc-h"><button type="button" class="acc-btn" id="acc-copy-btn" aria-expanded="false" aria-controls="acc-copy-body">
+          <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.6a3.6 3.6 0 1 0 0 4.8"/></svg></span>
+          <span class="acc-txt"><span class="acc-title">Newer maps</span><span class="acc-hint">Beck's 1933 map and later</span></span>
+          <span class="acc-status"></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="acc-body" id="acc-copy-body" role="region" aria-labelledby="acc-copy-btn" hidden>
+          <p class="note">Harry Beck's 1933 diagram and every Tube map since are still in copyright, so they can't be shown here. View them at their owners' sites:</p>
+          <ul class="links" id="external-maps"></ul>
+        </div>
+      </section>
+    </div>
+
+    <footer class="pnl-foot">An unofficial fan project, not affiliated with or endorsed by TfL. <button type="button" class="pnl-link" id="pnl-about">Sources and licences</button></footer>
+  </aside>
+
+  <!-- ===== Timeline ===== -->
+  <footer class="timeline" id="timeline">
+    <button class="play" id="btn-play" aria-label="Play" title="Play (space bar)">▶&#xFE0E;</button>
+    <div class="year-wrap">
+      <div class="year" id="year">2026</div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="track">
+      <div class="event" id="event" aria-live="polite"></div>
+      <div class="slider-wrap">
+        <input type="range" id="rng-year" min="1863" max="2050" value="2026" data-today="2026" aria-label="Year">
+        <div class="future-zone" id="future-zone" aria-hidden="true"></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="decades" id="decades"></div>
+    </div>
+    <div class="speed">
+      <button class="icon-btn small" id="btn-prev" aria-label="Previous milestone" title="Previous milestone"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z" fill="currentColor"/></svg></button>
+      <button class="icon-btn small" id="btn-next" aria-label="Next milestone" title="Next milestone"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M11 3h2v10h-2zM3 3v10l7-5z" fill="currentColor"/></svg></button>
+    </div>
+  </footer>
+
+  <!-- ===== Slice profile ===== -->
+  <section class="profile" id="profile" hidden>
+    <header>
+      <h2 id="profile-title">Cross-section</h2>
+      <div class="profile-actions">
+        <label class="row inline"><input type="checkbox" id="opt-true-scale"> True scale</label>
+        <label class="slider inline"><span>Corridor <output id="out-corr">150 m</output></span>
+          <input type="range" id="rng-corr" min="50" max="500" step="25" value="150"></label>
+        <button class="btn small" id="btn-slice-3d">View in 3D</button>
+        <button class="icon-btn small" id="btn-profile-close" aria-label="Close cross-section">✕</button>
+      </div>
+    </header>
+    <div class="profile-body" id="profile-body"></div>
+  </section>
+
+  <!-- ===== Live train card (filled by live.js) ===== -->
+  <div class="live-card" id="live-card" role="region" aria-label="Train details" hidden></div>
+
+  <!-- ===== Proposed extension card (filled by future.js) ===== -->
+  <div class="future-card" id="future-card" role="region" aria-label="Proposed extension" hidden></div>
+
+  <div class="slice-hint" id="slice-hint" hidden>
+    <span class="slice-hint-mouse">Click points along your slice · double-click or Enter to finish · Esc to cancel</span>
+    <span class="slice-hint-touch">Tap points along your slice, then Done</span>
+    <button class="slice-hint-btn" id="btn-slice-done" disabled>Done</button>
+    <button class="slice-hint-btn" id="btn-slice-cancel">Cancel</button>
+  </div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- ===== About ===== -->
+  <dialog id="about">
+    <form method="dialog"><button class="icon-btn close" aria-label="Close">✕</button></form>
+    <div id="about-body"></div>
+  </dialog>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

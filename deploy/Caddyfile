@@ -1,0 +1,92 @@
+# Serves the app, and asks the sign-in service (auth:8000) about every request for it.
+# SITE_ADDRESS: a domain name (Caddy gets an HTTPS certificate itself), or :80 behind your own proxy or tunnel.
+{
+	admin off
+	servers {
+		# a reverse proxy or tunnel in front of this one, so visitors' own addresses are used for the lockout
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+		# nothing is ever uploaded: don't let a request that trickles in hold anything open
+		timeouts {
+			read_header 10s
+			read_body 15s
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				# never log what follows ? (none of ours is secret, but there's no use for it either)
+				request>uri regexp "\?.*$" ""
+			}
+		}
+	}
+
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type text/*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type image/svg+xml*
+			header Content-Type model/gltf-binary*
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		?Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000"
+
+	# open to anyone: the sign-in pages, the icon, and a note to search engines to stay away
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+"
+	}
+	handle /img/favicon.svg {
+		root * /srv
+		file_server
+	}
+	handle /auth/* {
+		reverse_proxy auth:8000 {
+			header_up X-Client-IP {client_ip}
+			# a fresh connection each time, so nothing one visitor sends can be left over for the next
+			transport http {
+				keepalive off
+			}
+		}
+	}
+
+	# everything else needs a session
+	handle {
+		route {
+			forward_auth auth:8000 {
+				uri /auth/check
+				header_up X-Client-IP {client_ip}
+				transport http {
+					keepalive off
+				}
+			}
+			root * /srv
+			# "private": nothing between here and the visitor may keep a copy for someone else. "no-cache": the
+			# browser asks again each time (an unchanged file costs a short "304"), so signing out means signed out.
+			# "no-transform": a CDN in front (Cloudflare's Rocket Loader, analytics beacon) must not rewrite the files
+			header Cache-Control "private, no-cache, no-transform"
+			@glb path *.glb
+			header @glb Content-Type model/gltf-binary
+			file_server
+		}
+	}
+}

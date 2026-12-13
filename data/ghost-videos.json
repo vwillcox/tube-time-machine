@@ -1,0 +1,222 @@
+{
+  "about": "Ghost View: YouTube videos of London's ghost stations, tunnels and closed track. Every video was checked on 2026-11-29 against YouTube's public oEmbed endpoint (exists, real title and channel, embedding allowed). Videos are embedded from YouTube and belong to their creators; nothing is hosted here. 'start' is in seconds and is only set where the video's own chapters give it. 'dur' is the length in seconds as YouTube lists it.",
+  "checked": "2026-11-29",
+  "kinds": { "platform": "Platform", "tunnel": "Tunnels", "track": "Track", "surface": "Above ground", "tour": "Tours", "history": "History" },
+  "playlist": [
+    "G_DownStreet", "G_BritishMuseum", "X_Aldwych", "P_Kingsway", "P_CharingCross", "X_KingWilliamStreet", "P_MarkLane",
+    "G_StMarys", "940GZZLUSDH", "G_CityRoad", "P_MailRail", "G_YorkRoad", "G_SouthKentishTown", "P_NorthEnd",
+    "P_HighgateHL", "P_ParklandWalk", "G_BromptonRoad", "G_Lords", "G_MarlboroughRoad", "G_SwissCottageMet",
+    "G_WoodLane", "X_SouthActon", "X_NorthWeald", "X_BlakeHall", "X_Ongar", "X_Brill"
+  ],
+  "stations": {
+    "G_DownStreet": {
+      "story": "Mayfair's quiet Piccadilly line stop, closed in 1932; in the Blitz its passages became a bomb-proof headquarters for the railways, and Churchill sheltered here.",
+      "videos": [
+        { "id": "kybHqOGRAK8", "title": "Hidden London Hangouts Episode 4 - Down Street", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2825, "note": "The museum's Hidden London team explore Down Street and its secret wartime headquarters.", "checked": "2026-11-29" },
+        { "id": "Q_N9QQvQGms", "title": "Down Street Underground Ghost Station", "channel": "Londonist Ltd", "kind": "platform", "start": 0, "dur": 317, "note": "A look round the ghost station: stairs and passages that haven't been used in decades.", "checked": "2026-11-29" },
+        { "id": "U1Ii8QBKqxA", "title": "Down Street: Inside the abandoned London Underground station that could soon reopen to the public", "channel": "IBTimes UK", "kind": "tunnel", "start": 0, "dur": 154, "note": "A short walk through the eerie tunnels that once formed the station.", "checked": "2026-11-29" },
+        { "id": "U0MviFve2n0", "title": "Onboard the Piccadilly Line: A Driver's Perspective", "channel": "Dale Charman Travels", "kind": "track", "start": 0, "dur": 4226, "note": "A full front-of-train ride on the Piccadilly; Down Street slips past between Hyde Park Corner and Green Park (no chapters, so scrub ahead).", "checked": "2026-11-29" }
+      ]
+    },
+    "G_BritishMuseum": {
+      "story": "The Central London Railway's stop for the museum, closed in 1933 when Holborn gained Central line platforms just along the road.",
+      "videos": [
+        { "id": "2-hjYxmh0J4", "title": "Legendary Abandoned British Museum Tube Station | Secrets of The London Underground | Yesterday", "channel": "U&Transport", "kind": "platform", "start": 0, "dur": 638, "note": "Tim Dunn and Siddy Holloway are let into the long-forgotten station.", "checked": "2026-11-29" },
+        { "id": "k_3gaPjHqXE", "title": "The Ghost Station Beneath The British Museum | S03 E04 Full Ep | Secrets of the London Underground", "channel": "U&Transport", "kind": "tour", "start": 0, "dur": 2631, "note": "The full episode of Secrets of the London Underground.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_Aldwych": {
+      "story": "Opened as Strand in 1907 at the end of a short Piccadilly branch from Holborn; it sheltered treasures in both wars, closed in 1994 and is now a much-loved film set.",
+      "videos": [
+        { "id": "-71qEuroYcs", "title": "Hidden London Hangouts Episode 1 - Aldwych", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 1969, "note": "The very first Hidden London Hangout, all about Aldwych.", "checked": "2026-11-29" },
+        { "id": "IbWOIxL-MUQ", "title": "HIDDEN & ABANDONED Aldwych Tube Station | Secrets of the London Underground", "channel": "U&Transport", "kind": "platform", "start": 558, "dur": 1355, "note": "Starts at the chapter 'Visiting Aldwych Station', then on to the last platform and the unfinished tunnel.", "checked": "2026-11-29" },
+        { "id": "wfeU-Q8cGBs", "title": "Inside Aldwych, London's abandoned Underground station", "channel": "Business Insider", "kind": "platform", "start": 0, "dur": 244, "note": "A quick, well-shot look inside the closed station.", "checked": "2026-11-29" },
+        { "id": "yiBOrI75iiA", "title": "A tour of Aldwych Underground Station", "channel": "World Of Transit", "kind": "tour", "start": 0, "dur": 1973, "note": "One of the London Transport Museum's tours, filmed from the group.", "checked": "2026-11-29" },
+        { "id": "lkSN1lqXU6I", "title": "Riding the Tube to Aldwych", "channel": "CoachAlex1996 (AlexMetroman)", "kind": "track", "start": 0, "dur": 307, "note": "Riding 1972 stock down the branch from Holborn to Aldwych on an authorised visit.", "checked": "2026-11-29" },
+        { "id": "VcVDH9WIAJw", "title": "Piccadilly Line Aldwych Branch - A Film by Fred Ivey", "channel": "Editions Audioviseul BEULAH", "kind": "history", "start": 0, "dur": 259, "note": "The branch in its final days before it closed on 30 September 1994.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_KingWilliamStreet": {
+      "story": "The terminus of the world's first deep-level electric tube (1890); too cramped to cope, it was bypassed by new tunnels and closed in 1900.",
+      "videos": [
+        { "id": "hH7MNbsUEzc", "title": "Hidden London Hangouts S2E1 - King William Street", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2240, "note": "The Hidden London team on the first tube terminus.", "checked": "2026-11-29" },
+        { "id": "NSBkJmSs_wU", "title": "King William Street Disused/former Underground/tube station on the Northern Line - London but Hidden", "channel": "Bunker Andy", "kind": "tunnel", "start": 0, "dur": 1563, "note": "An explorer's visit to the closed terminus of the City & South London Railway.", "checked": "2026-11-29" },
+        { "id": "N_1c-SRgsxA", "title": "The Most Important Tube Station You've Never Used: King William Street", "channel": "Jago Hazzard", "kind": "history", "start": 0, "dur": 765, "note": "Jago Hazzard on why it mattered, and why it failed.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_YorkRoad": {
+      "story": "Leslie Green's oxblood building still stands near King's Cross; the Piccadilly stopped calling in 1932 for want of passengers.",
+      "videos": [
+        { "id": "xFiJJNmZ3TA", "title": "Why Was York Road Station Abandoned? | Secrets of the London Underground", "channel": "U&Transport", "kind": "platform", "start": 0, "dur": 787, "note": "Siddy Holloway explores the abandoned station.", "checked": "2026-11-29" },
+        { "id": "4Gf7Udeju1E", "title": "Hidden London Hangouts S3E13 - York Road", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2892, "note": "The Hidden London team on York Road.", "checked": "2026-11-29" },
+        { "id": "6b-Hz9dZCwU", "title": "York Road disused Tube Station (London Underground)", "channel": "David Chandler", "kind": "platform", "start": 0, "dur": 164, "note": "A short visit inside the disused station.", "checked": "2026-11-29" },
+        { "id": "eCQIvms68oo", "title": "York Road and Maiden Lane: Abandoned Stations in King’s Cross", "channel": "Jago Hazzard", "kind": "surface", "start": 0, "dur": 441, "note": "Jago Hazzard on the two lost stations of King's Cross.", "checked": "2026-11-29" },
+        { "id": "c129mH2thds", "title": "This abandoned tube station was built 125 years too early", "channel": "Luke O’Sullivan", "kind": "surface", "start": 0, "dur": 192, "note": "York Road today, in the middle of the King's Cross regeneration: could it reopen?", "checked": "2026-11-29" }
+      ]
+    },
+    "G_BromptonRoad": {
+      "story": "So few trains stopped that guards called out 'Passing Brompton Road!'; it closed in 1934 and became an anti-aircraft control room in the war.",
+      "videos": [
+        { "id": "s__GI2y82AM", "title": "Hidden London Hangouts S2E4 - Brompton Road", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2393, "note": "The Hidden London team at Brompton Road.", "checked": "2026-11-29" },
+        { "id": "fCvVsfecfIo", "title": "Passing Brompton Road (Because It's Abandoned)", "channel": "Jago Hazzard", "kind": "track", "start": 0, "dur": 454, "note": "Jago Hazzard on the station the trains rush through.", "checked": "2026-11-29" },
+        { "id": "MBR0zcPmBxM", "title": "Brompton Road Disused Underground Station", "channel": "Philip Lindhurst", "kind": "tour", "start": 0, "dur": 1689, "note": "A long visit to the disused station between Knightsbridge and South Kensington.", "checked": "2026-11-29" },
+        { "id": "6KJITuXfu78", "title": "Abandoned Tube Brompton Road Station", "channel": "ghoststn101", "kind": "tunnel", "start": 0, "dur": 307, "note": "Exploring the station's passageways.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_CityRoad": {
+      "story": "A Northern line stop between Angel and Old Street, closed in 1922; its lift shaft became an air-raid shelter in the war.",
+      "videos": [
+        { "id": "O9vqcyakEsY", "title": "City Road - Hidden London Hangouts (S05E19)", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2933, "note": "The Hidden London team on City Road.", "checked": "2026-11-29" },
+        { "id": "wbJF_LQTAxQ", "title": "City Road: Islington’s Abandoned Tube Station", "channel": "Jago Hazzard", "kind": "surface", "start": 0, "dur": 363, "note": "Jago Hazzard on a lost Northern line station whose time may have come.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_SouthKentishTown": {
+      "story": "Shut during a power strike in 1924 and never reopened; Betjeman wrote of a passenger who got off there by mistake.",
+      "videos": [
+        { "id": "bCPN77zBG2s", "title": "Exploring South Kentish Town Disused Tube Station | Hidden London Hangouts (S07E01)", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2204, "note": "The Hidden London team go inside South Kentish Town.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_StMarys": {
+      "story": "St Mary's (Whitechapel Road), between Aldgate East and Whitechapel, closed in 1938; its street building was bombed in 1940.",
+      "videos": [
+        { "id": "Wa0VtPj036c", "title": "Inside St Mary's disused underground station (BBC Radio 4)", "channel": "BBC", "kind": "platform", "start": 0, "dur": 221, "note": "A short BBC look inside the disused station.", "checked": "2026-11-29" },
+        { "id": "g2mvV_3tDco", "title": "Hidden London Hangouts S3E12 - Whitechapel", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 3146, "note": "The story of St Mary's, later Whitechapel Road, from the Hidden London team.", "checked": "2026-11-29" },
+        { "id": "OI5wMlIJOOQ", "title": "What Long Lost Secrets Lie Underneath Whitechapel? | Secrets of the London Underground", "channel": "U&Transport", "kind": "tunnel", "start": 0, "dur": 1100, "note": "Tim Dunn and Siddy Holloway head down into forgotten tunnels under Whitechapel.", "checked": "2026-11-29" },
+        { "id": "hIt_FtTc49Y", "title": "Late Night Track Walk Beneath Whitechapel | S01 E05 Full Episode | Secrets Of The London Underground", "channel": "U&Transport", "kind": "track", "start": 0, "dur": 2637, "note": "A night-time track walk past long-forgotten District line stations.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_Lords": {
+      "story": "Opened as St John's Wood Road in 1868 and renamed Lord's in 1939, months before the Bakerloo's new St John's Wood replaced it.",
+      "videos": [
+        { "id": "xxGct3uGc78", "title": "The Abandoned Tube Station at Lord's: It's Just Not Cricket!", "channel": "Jago Hazzard", "kind": "surface", "start": 0, "dur": 398, "note": "Jago Hazzard looks for what's left of Lord's station.", "checked": "2026-11-29" },
+        { "id": "p2h7QBrJ4Us", "title": "Disused Tube Stations -Metropolitan Line: St John's Wood, Marlborough Road, and Swiss Cottage", "channel": "angie northey", "kind": "surface", "start": 0, "dur": 601, "note": "Footage of three lost Metropolitan stations: St John's Wood (Lord's), Marlborough Road and Swiss Cottage.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_MarlboroughRoad": {
+      "story": "A Metropolitan stop on the St John's Wood line, closed in 1939 when the Bakerloo took over; its building still stands on Finchley Road.",
+      "videos": [
+        { "id": "oBGVtGEJtH8", "title": "Marlborough Road's Abandoned Tube Station", "channel": "Jago Hazzard", "kind": "surface", "start": 0, "dur": 391, "note": "Jago Hazzard at Marlborough Road.", "checked": "2026-11-29" },
+        { "id": "p2h7QBrJ4Us", "title": "Disused Tube Stations -Metropolitan Line: St John's Wood, Marlborough Road, and Swiss Cottage", "channel": "angie northey", "kind": "surface", "start": 0, "dur": 601, "note": "Footage of three lost Metropolitan stations on the line.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_SwissCottageMet": {
+      "story": "The Metropolitan's own Swiss Cottage closed in 1940, once the Bakerloo's station next door had taken its passengers.",
+      "videos": [
+        { "id": "p2h7QBrJ4Us", "title": "Disused Tube Stations -Metropolitan Line: St John's Wood, Marlborough Road, and Swiss Cottage", "channel": "angie northey", "kind": "surface", "start": 0, "dur": 601, "note": "Footage of three lost Metropolitan stations on the line.", "checked": "2026-11-29" }
+      ]
+    },
+    "G_WoodLane": {
+      "story": "Built in 1908 for the Franco-British Exhibition at White City; closed in 1947, and a new Wood Lane opened close by in 2008.",
+      "videos": [
+        { "id": "itEJnmGTEXw", "title": "Wood Lane, the Station that can't be Mapped | Hidden London Hangouts (S04E07)", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2934, "note": "The Hidden London team on the old and new Wood Lanes.", "checked": "2026-11-29" },
+        { "id": "q8THD2biVJ0", "title": "Abandoned Wood Lane Stations - Decades 2000's Ep.14", "channel": "Geoff Marshall", "kind": "surface", "start": 0, "dur": 487, "note": "Geoff Marshall visits Wood Lane and its lost predecessors.", "checked": "2026-11-29" }
+      ]
+    },
+    "940GZZLUSDH": {
+      "story": "The old East London line's northern end, closed in 2006; the Overground's Shoreditch High Street replaced it nearby.",
+      "videos": [
+        { "id": "P5XuI9rchL4", "title": "Shoreditch the end of the line", "channel": "barnsford", "kind": "track", "start": 0, "dur": 661, "note": "Shoreditch at the end of the East London line.", "checked": "2026-11-29" },
+        { "id": "xlZ8Del8Q50", "title": "Shoreditch station East London line; Closed 2006", "channel": "lightningwagg", "kind": "history", "start": 0, "dur": 230, "note": "Shoreditch station before it closed in 2006.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_SouthActon": {
+      "story": "The District's one-stop shuttle from Acton Town ended in 1959.",
+      "videos": [
+        { "id": "nvJ-woyxc3A", "title": "The Acton Shuttle", "channel": "Tube Adventures", "kind": "history", "start": 0, "dur": 316, "note": "The story of the little South Acton shuttle.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_BlakeHall": {
+      "story": "The quietest stop on the Underground, on the Ongar branch; it closed in 1981 and is now a private house.",
+      "videos": [
+        { "id": "brmStqyz3gk", "title": "BLAKE HALL STATION 1980", "channel": "THE SIGNAL BOX", "kind": "history", "start": 0, "dur": 541, "note": "Filmed in summer 1980 by a Loughton motorman, the year before it closed.", "checked": "2026-11-29" },
+        { "id": "lpiBN-A954M", "title": "Tube Trains And More At Blake Hall Station", "channel": "citytransportinfo", "kind": "surface", "start": 0, "dur": 353, "note": "Blake Hall with tube trains, after closure, and as a house in 2014.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_NorthWeald": {
+      "story": "A Central line stop on the Ongar branch until 1994; the heritage Epping Ongar Railway still calls.",
+      "videos": [
+        { "id": "vVs0U-wl3O4", "title": "The Epping Ongar Railway: The Disused Tube Line You Can Ride", "channel": "Jago Hazzard", "kind": "track", "start": 0, "dur": 621, "note": "Jago Hazzard rides the old Central line branch through North Weald.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_Ongar": {
+      "story": "The far end of the Central line until 1994; the branch lives on as the heritage Epping Ongar Railway.",
+      "videos": [
+        { "id": "vVs0U-wl3O4", "title": "The Epping Ongar Railway: The Disused Tube Line You Can Ride", "channel": "Jago Hazzard", "kind": "track", "start": 0, "dur": 621, "note": "Jago Hazzard rides the old Central line branch.", "checked": "2026-11-29" },
+        { "id": "B3hLhW05gJU", "title": "Epping Ongar Railway, 1994. Last Train from Ongar (HQ vid)", "channel": "ian29d", "kind": "history", "start": 0, "dur": 597, "note": "The last tube train from Ongar in 1994.", "checked": "2026-11-29" },
+        { "id": "tJ5oIp5kGl8", "title": "Ongar Train Station | London Underground | 1980s Tube Station | Central Line | East London | 1989", "channel": "Thames News", "kind": "history", "start": 0, "dur": 114, "note": "A Thames News report from Ongar in 1989.", "checked": "2026-11-29" }
+      ]
+    },
+    "X_Brill": {
+      "story": "The Metropolitan's rural tramway reached Brill, deep in Buckinghamshire, until 1935.",
+      "videos": [
+        { "id": "UVbsGvHqWDY", "title": "Brill Branch Line, 1930's - Film 11866", "channel": "HuntleyFilmArchives", "kind": "history", "start": 0, "dur": 22, "note": "A few seconds of real 1930s film of the branch: Westcott and a level crossing.", "checked": "2026-11-29" },
+        { "id": "4KaEDIee6yY", "title": "Brill: A Former London Underground Terminus OUTSIDE London", "channel": "George Arrigoni", "kind": "surface", "start": 0, "dur": 1044, "note": "A visit to Brill, 46 miles out of London.", "checked": "2026-11-29" },
+        { "id": "r5mw1tEiulo", "title": "What remains of the Brill Tramway?", "channel": "Karl Vaughan", "kind": "surface", "start": 0, "dur": 1468, "note": "Hunting for what's left along the whole tramway.", "checked": "2026-11-29" }
+      ]
+    }
+  },
+  "points": [
+    {
+      "id": "P_Kingsway", "lat": 51.5163, "lng": -0.1195, "label": "Kingsway tram subway", "line": null, "years": "1906–1952",
+      "story": "Trams ran under Kingsway from 1906 to 1952; the ramp still dips beneath Southampton Row.",
+      "videos": [
+        { "id": "1tJYYRDi9Rc", "title": "Hidden London Hangouts S2E11 - Kingsway's tram tunnel", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2578, "note": "The Hidden London team in the tram tunnel.", "checked": "2026-11-29" },
+        { "id": "jabJi9RzgNw", "title": "Kingsway: London's Abandoned Tram Subway", "channel": "Jago Hazzard", "kind": "tunnel", "start": 0, "dur": 724, "note": "Jago Hazzard on London's only tram subway.", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "id": "P_CharingCross", "lat": 51.5080, "lng": -0.1247, "label": "Charing Cross Jubilee platforms", "line": "jubilee", "years": "1979–1999",
+      "story": "The Jubilee line's terminus until 1999, when the line turned east for Stratford; now a busy film set.",
+      "videos": [
+        { "id": "xn6PkzFQKBw", "title": "EXCLUSIVE Look At Abandoned Charing Cross Platforms & Tunnels | Secrets Of The London Underground", "channel": "U&Transport", "kind": "platform", "start": 0, "dur": 1152, "note": "The disused platforms and tunnels beyond them.", "checked": "2026-11-29" },
+        { "id": "VB9HhgDpaco", "title": "Inside The Abandoned Part Of London's Charing Cross Underground Station", "channel": "Business Insider", "kind": "platform", "start": 0, "dur": 227, "note": "A quick look at the closed Jubilee platforms.", "checked": "2026-11-29" },
+        { "id": "tMgwpMTZ0GY", "title": "Taking a Special Look at the disused Jubilee Line platforms at Charing Cross.", "channel": "AL6NT", "kind": "platform", "start": 0, "dur": 359, "note": "A walk along the disused Jubilee platforms.", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "id": "P_MarkLane", "lat": 51.5100, "lng": -0.0790, "label": "Mark Lane", "line": "district", "years": "1884–1967",
+      "story": "Tower Hill's predecessor on Byward Street, closed in 1967 when the new Tower Hill opened just to the east.",
+      "videos": [
+        { "id": "HcSmyqFpMBk", "title": "Inside Mark Lane Disused Station | Hidden London Hangouts (S06E07)", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 1563, "note": "The Hidden London team go inside Mark Lane.", "checked": "2026-11-29" },
+        { "id": "zFKCV7N6M1I", "title": "Mark Lane: The Abandoned Tower Hill Station", "channel": "Jago Hazzard", "kind": "surface", "start": 0, "dur": 253, "note": "Jago Hazzard finds the old station by the Tower.", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "id": "P_MailRail", "lat": 51.5246, "lng": -0.1124, "label": "Mail Rail (Post Office Railway)", "line": null, "years": "1927–2003",
+      "story": "The Post Office's driverless railway under London ran from 1927 to 2003; part of it now carries visitors from the Postal Museum.",
+      "videos": [
+        { "id": "UUAZegAKM14", "title": "Let's Ride ... Mail Rail The Post Office Underground Railway", "channel": "Geoff Marshall", "kind": "track", "start": 0, "dur": 1010, "note": "Geoff Marshall rides the little railway.", "checked": "2026-11-29" },
+        { "id": "hzGd-5kwR9E", "title": "Inside the Post Office Railway", "channel": "Londonist Ltd", "kind": "tunnel", "start": 0, "dur": 233, "note": "Londonist goes inside the old mail tunnels.", "checked": "2026-11-29" },
+        { "id": "I5mC3w0wEFY", "title": "A ride on the Post Office Railway - BBC Newsnight", "channel": "BBC Politics", "kind": "track", "start": 0, "dur": 304, "note": "Newsnight takes a ride.", "checked": "2026-11-29" },
+        { "id": "cx-b_yEddCA", "title": "Going Postal: The Story of London's Mail Rail", "channel": "Jago Hazzard", "kind": "history", "start": 0, "dur": 718, "note": "Jago Hazzard tells the railway's story.", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "id": "P_NorthEnd", "lat": 51.5665, "lng": -0.1820, "label": "North End (Bull & Bush)", "line": "northern", "years": "never opened",
+      "story": "Dug deep under Hampstead Heath but abandoned unfinished in 1906; it never saw a passenger, and in the Cold War it hid floodgate controls.",
+      "videos": [
+        { "id": "RuVKeSc1nhw", "title": "North End (Bull and Bush) | Hidden London Hangouts (S06E02)", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2827, "note": "The Hidden London team on the station that never opened.", "checked": "2026-11-29" },
+        { "id": "YUKZB1IMfWY", "title": "North End: London Underground's Unfinished, Bomb-Proof Station", "channel": "Jago Hazzard", "kind": "history", "start": 0, "dur": 606, "note": "Jago Hazzard on the unfinished station.", "checked": "2026-11-29" },
+        { "id": "TFj8AEBjklM", "title": "The Northern Line Ghost Station That Never Opened", "channel": "Geoff Marshall", "kind": "surface", "start": 0, "dur": 616, "note": "Geoff Marshall heads out past Golders Green.", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "id": "P_HighgateHL", "lat": 51.5772, "lng": -0.1460, "label": "Highgate high-level platforms", "line": "northern", "years": "1867–1954",
+      "story": "Overgrown platforms above today's Highgate tube, left behind when the Northern Heights plan was dropped after the war.",
+      "videos": [
+        { "id": "5l4pLUIbd8Y", "title": "Hidden London Hangouts Episode 8 - Highgate", "channel": "London Transport Museum", "kind": "tour", "start": 0, "dur": 2679, "note": "The Hidden London team venture into the wilderness at Highgate.", "checked": "2026-11-29" },
+        { "id": "JRmn0MyXxuk", "title": "Abandoned platforms of Highgate Underground Station", "channel": "EnjoyTheView", "kind": "platform", "start": 0, "dur": 133, "note": "A stroll along the overgrown platforms.", "checked": "2026-11-29" },
+        { "id": "9dVyGzLdLec", "title": "The Abandoned Highgate Station / Only Unconnect Ep.8", "channel": "Geoff Marshall", "kind": "surface", "start": 0, "dur": 337, "note": "Geoff Marshall on Highgate and its abandoned Northern Heights platform.", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "id": "P_ParklandWalk", "lat": 51.5768, "lng": -0.1240, "label": "Parkland Walk (Northern Heights)", "line": "northern", "years": "1867–1954",
+      "story": "The Finsbury Park to Highgate railway that was meant to join the Northern line; passengers stopped in 1954 and it's now a nature walk.",
+      "videos": [
+        { "id": "RS39exDuROs", "title": "London's Lost Railways Ep. 13 - Parkland Walk", "channel": "Geoff Marshall", "kind": "track", "start": 0, "dur": 557, "note": "Three miles of old trackbed, tunnels and platforms between Finsbury Park and Alexandra Palace.", "checked": "2026-11-29" },
+        { "id": "5lypaTMk-1Y", "title": "The Parkland Walk: Let’s Explore An Abandoned Line!", "channel": "Jago Hazzard", "kind": "track", "start": 0, "dur": 417, "note": "Jago Hazzard walks the line.", "checked": "2026-11-29" },
+        { "id": "9e8PGrFPUyI", "title": "London's Lost Railways - Parkland Walk", "channel": "Londonist Ltd", "kind": "track", "start": 0, "dur": 275, "note": "Londonist's shorter walk along the lost railway.", "checked": "2026-11-29" }
+      ]
+    }
+  ]
+}

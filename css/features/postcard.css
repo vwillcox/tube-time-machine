@@ -1,0 +1,95 @@
+/* Postcard from the past (js/features/postcard.js) */
+
+@media (min-width: 761px) {
+  .hub-sheet.is-wide[data-feature="postcard"] { width: min(520px, calc(100% - 24px)); }
+}
+
+/* ---- the card, which turns over ---- */
+.pc-stage { position: relative; margin: 2px 0 10px; perspective: 1600px; }
+.pc-card {
+  /* the shape of the side on show (a phone's card is upright), never taller than --pc-maxh */
+  --pc-ar: 3 / 2; --pc-maxh: 56vh;
+  position: relative; aspect-ratio: var(--pc-ar); width: min(100%, calc(var(--pc-maxh) * (var(--pc-ar)))); margin: 0 auto;
+  transform-style: preserve-3d; cursor: pointer;
+  transition: transform .6s cubic-bezier(.3, .7, .25, 1);
+  background: var(--chip); border-radius: 6px;
+}
+.pc-card.is-back { transform: rotateY(180deg); }
+.pc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pc-back-face { transform: rotateY(180deg); }
+/* Safari draws a canvas on a layer of its own, which can ignore its face's backface-visibility (the back showed
+   mirrored through the front). So the side facing away is also hidden outright, as the card passes edge-on */
+.pc-face { transition: visibility 0s linear .12s; }
+.pc-card:not(.is-back) .pc-back-face, .pc-card.is-back .pc-front-face { visibility: hidden; }
+.pc-canvas {
+  display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(20, 16, 10, .26), 0 1px 3px rgba(20, 16, 10, .2);
+}
+.pc-card.is-busy .pc-canvas { filter: saturate(.4) brightness(.92); transition: filter .25s; }
+.pc-dev {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; max-width: calc(100% - 32px);
+  padding: 7px 14px; border-radius: 999px; background: rgba(20, 18, 14, .78); color: #fff;
+  font: 600 12.5px/1.3 var(--font); text-align: center; pointer-events: none;
+}
+.pc-dev.is-msg { border-radius: 10px; font-weight: 500; }
+.pc-dev[hidden] { display: none; }
+
+/* ---- controls ---- */
+.pc-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.pc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 13px;
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--chip); color: var(--ink);
+  font: 600 12.5px/1.15 var(--font); cursor: pointer;
+}
+.pc-btn:hover { border-color: var(--ink-3); }
+.pc-btn:disabled { opacity: .5; cursor: not-allowed; }
+.pc-btn:focus-visible, .pc-era:focus-visible, .pc-cardbtn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.pc-primary { background: var(--accent); border-color: transparent; color: #fff; }
+.pc-primary:hover { filter: brightness(1.07); border-color: transparent; }
+.pc-actions { display: flex; gap: 8px; }
+.pc-actions .pc-btn { flex: 1 1 0; min-height: 38px; font-size: 13px; }
+
+.pc-to { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.pc-to input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--panel-solid); color: var(--ink); font: 400 13px var(--font);
+}
+.pc-to input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.pc-small { margin: 5px 0 0; color: var(--ink-3); font-size: 11.5px; line-height: 1.35; }
+.pc-sr:empty { display: none; }
+
+.pc-eras-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 7px; }
+.pc-eras-head h3 { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.pc-eras-head .pc-btn { min-height: 28px; padding: 4px 11px; font-size: 12px; }
+.pc-eras { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.pc-era {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px; text-align: left;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-solid); color: var(--ink); font: inherit; cursor: pointer;
+}
+.pc-era:hover { border-color: var(--ink-3); }
+.pc-era[aria-pressed="true"] { border-color: var(--pc-a); box-shadow: inset 0 0 0 1px var(--pc-a); }
+.pc-era i {
+  flex: none; width: 22px; height: 26px; border-radius: 2px; background: var(--pc-a);
+  box-shadow: inset 0 0 0 3px var(--pc-b), 0 0 0 1px rgba(0, 0, 0, .15);
+}
+.pc-era span { display: flex; flex-direction: column; min-width: 0; }
+.pc-era b { font-size: 12px; line-height: 1.2; }
+.pc-era small { font-size: 11px; color: var(--ink-3); }
+.pc-era em { position: absolute; top: 4px; right: 7px; font-style: normal; font-size: 12px; font-weight: 700; color: var(--pc-a); }
+.pc-collect { margin: 9px 0 0; color: var(--ink-2); font-size: 12px; }
+
+/* ---- the station card's button ---- */
+.search-note.pc-cardrow { margin-top: 8px; }
+.pc-cardbtn {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 9px; border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--chip); color: var(--ink); font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer;
+}
+.pc-cardbtn:hover { border-color: var(--ink-3); }
+
+@media (max-width: 760px) {
+  .pc-card { --pc-maxh: 36vh; }
+  .pc-eras { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-card, .pc-face, .pc-card.is-busy .pc-canvas { transition: none; }
+}

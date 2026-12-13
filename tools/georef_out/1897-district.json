@@ -1,0 +1,431 @@
+{
+ "id": "1897-district",
+ "points": [
+  {
+   "station": "Royal Oak",
+   "px": 1063.0,
+   "py": 658.0,
+   "lon": -0.18799,
+   "lat": 51.51906
+  },
+  {
+   "station": "Bishop's Road (Paddington H&C)",
+   "px": 1153.0,
+   "py": 680.0,
+   "lon": -0.1767,
+   "lat": 51.5175
+  },
+  {
+   "station": "Edgware Road",
+   "px": 1267.0,
+   "py": 645.0,
+   "lon": -0.16809,
+   "lat": 51.51973
+  },
+  {
+   "station": "Baker Street",
+   "px": 1345.0,
+   "py": 595.0,
+   "lon": -0.15551,
+   "lat": 51.5225
+  },
+  {
+   "station": "Great Portland Street",
+   "px": 1480.0,
+   "py": 557.0,
+   "lon": -0.14392,
+   "lat": 51.52384
+  },
+  {
+   "station": "Euston Square",
+   "px": 1567.0,
+   "py": 527.0,
+   "lon": -0.13553,
+   "lat": 51.52568
+  },
+  {
+   "station": "Farringdon",
+   "px": 1860.0,
+   "py": 605.0,
+   "lon": -0.10467,
+   "lat": 51.52021
+  },
+  {
+   "station": "Barbican",
+   "px": 1928.0,
+   "py": 610.0,
+   "lon": -0.09779,
+   "lat": 51.52021
+  },
+  {
+   "station": "Moorgate",
+   "px": 2020.0,
+   "py": 627.0,
+   "lon": -0.08829,
+   "lat": 51.51812
+  },
+  {
+   "station": "Liverpool Street",
+   "px": 2078.0,
+   "py": 625.0,
+   "lon": -0.08321,
+   "lat": 51.5173
+  },
+  {
+   "station": "Aldgate",
+   "px": 2175.0,
+   "py": 682.0,
+   "lon": -0.07572,
+   "lat": 51.5141
+  },
+  {
+   "station": "Whitechapel",
+   "px": 2290.0,
+   "py": 593.0,
+   "lon": -0.061,
+   "lat": 51.5196
+  },
+  {
+   "station": "Shadwell",
+   "px": 2330.0,
+   "py": 715.0,
+   "lon": -0.0562,
+   "lat": 51.51175
+  },
+  {
+   "station": "Tower Hill",
+   "px": 2117.0,
+   "py": 765.0,
+   "lon": -0.07775,
+   "lat": 51.50981
+  },
+  {
+   "station": "Monument",
+   "px": 2050.0,
+   "py": 757.0,
+   "lon": -0.0861,
+   "lat": 51.51065
+  },
+  {
+   "station": "Cannon Street",
+   "px": 2015.0,
+   "py": 738.0,
+   "lon": -0.09032,
+   "lat": 51.51139
+  },
+  {
+   "station": "Mansion House",
+   "px": 1968.0,
+   "py": 735.0,
+   "lon": -0.09375,
+   "lat": 51.51191
+  },
+  {
+   "station": "Blackfriars",
+   "px": 1880.0,
+   "py": 728.0,
+   "lon": -0.10314,
+   "lat": 51.51177
+  },
+  {
+   "station": "Temple",
+   "px": 1783.0,
+   "py": 752.0,
+   "lon": -0.11375,
+   "lat": 51.51106
+  },
+  {
+   "station": "Embankment",
+   "px": 1712.0,
+   "py": 803.0,
+   "lon": -0.12258,
+   "lat": 51.50701
+  },
+  {
+   "station": "Westminster",
+   "px": 1677.0,
+   "py": 905.0,
+   "lon": -0.12596,
+   "lat": 51.50088
+  },
+  {
+   "station": "St. James's Park",
+   "px": 1600.0,
+   "py": 955.0,
+   "lon": -0.13354,
+   "lat": 51.49961
+  },
+  {
+   "station": "Victoria",
+   "px": 1492.0,
+   "py": 990.0,
+   "lon": -0.14323,
+   "lat": 51.49636
+  },
+  {
+   "station": "Sloane Square",
+   "px": 1380.0,
+   "py": 1062.0,
+   "lon": -0.15653,
+   "lat": 51.49235
+  },
+  {
+   "station": "South Kensington",
+   "px": 1227.0,
+   "py": 1050.0,
+   "lon": -0.1729,
+   "lat": 51.49404
+  },
+  {
+   "station": "Gloucester Road",
+   "px": 1112.0,
+   "py": 1028.0,
+   "lon": -0.18347,
+   "lat": 51.49444
+  },
+  {
+   "station": "High Street Kensington",
+   "px": 1035.0,
+   "py": 955.0,
+   "lon": -0.19266,
+   "lat": 51.50094
+  },
+  {
+   "station": "Notting Hill Gate",
+   "px": 982.0,
+   "py": 845.0,
+   "lon": -0.19609,
+   "lat": 51.5092
+  },
+  {
+   "station": "Bayswater",
+   "px": 1043.0,
+   "py": 765.0,
+   "lon": -0.18784,
+   "lat": 51.51233
+  },
+  {
+   "station": "Earl's Court",
+   "px": 1012.0,
+   "py": 1085.0,
+   "lon": -0.19417,
+   "lat": 51.49148
+  },
+  {
+   "station": "West Brompton",
+   "px": 1010.0,
+   "py": 1167.0,
+   "lon": -0.19549,
+   "lat": 51.48703
+  },
+  {
+   "station": "Fulham Broadway",
+   "px": 1007.0,
+   "py": 1275.0,
+   "lon": -0.19528,
+   "lat": 51.48018
+  },
+  {
+   "station": "Putney Bridge",
+   "px": 885.0,
+   "py": 1475.0,
+   "lon": -0.20882,
+   "lat": 51.46834
+  },
+  {
+   "station": "West Kensington",
+   "px": 893.0,
+   "py": 1117.0,
+   "lon": -0.20598,
+   "lat": 51.4907
+  },
+  {
+   "station": "Hammersmith (District)",
+   "px": 725.0,
+   "py": 1095.0,
+   "lon": -0.22333,
+   "lat": 51.49212
+  },
+  {
+   "station": "Ravenscourt Park",
+   "px": 615.0,
+   "py": 1068.0,
+   "lon": -0.2358,
+   "lat": 51.49412
+  },
+  {
+   "station": "Turnham Green",
+   "px": 428.0,
+   "py": 1070.0,
+   "lon": -0.25453,
+   "lat": 51.49514
+  },
+  {
+   "station": "Gunnersbury",
+   "px": 228.0,
+   "py": 1158.0,
+   "lon": -0.27538,
+   "lat": 51.49161
+  },
+  {
+   "station": "Kew Gardens",
+   "px": 160.0,
+   "py": 1350.0,
+   "lon": -0.28501,
+   "lat": 51.47708
+  },
+  {
+   "station": "Shepherd's Bush Market",
+   "px": 691.0,
+   "py": 900.0,
+   "lon": -0.22638,
+   "lat": 51.5058
+  },
+  {
+   "station": "Latimer Road",
+   "px": 768.0,
+   "py": 763.0,
+   "lon": -0.21791,
+   "lat": 51.5134
+  },
+  {
+   "station": "Ladbroke Grove",
+   "px": 828.0,
+   "py": 703.0,
+   "lon": -0.21094,
+   "lat": 51.51727
+  },
+  {
+   "station": "Westbourne Park",
+   "px": 932.0,
+   "py": 648.0,
+   "lon": -0.20151,
+   "lat": 51.52095
+  },
+  {
+   "station": "Willesden Green",
+   "px": 710.0,
+   "py": 170.0,
+   "lon": -0.22185,
+   "lat": 51.54933
+  },
+  {
+   "station": "Kilburn",
+   "px": 850.0,
+   "py": 202.0,
+   "lon": -0.20529,
+   "lat": 51.54702
+  },
+  {
+   "station": "West Hampstead",
+   "px": 1031.0,
+   "py": 216.0,
+   "lon": -0.1908,
+   "lat": 51.54686
+  },
+  {
+   "station": "Finchley Road",
+   "px": 1135.0,
+   "py": 208.0,
+   "lon": -0.18088,
+   "lat": 51.54738
+  },
+  {
+   "station": "Swiss Cottage (Met)",
+   "px": 1172.0,
+   "py": 262.0,
+   "lon": -0.1778,
+   "lat": 51.5436
+  },
+  {
+   "station": "Marlborough Road",
+   "px": 1165.0,
+   "py": 375.0,
+   "lon": -0.1747,
+   "lat": 51.5365
+  },
+  {
+   "station": "Kentish Town West",
+   "px": 1433.0,
+   "py": 185.0,
+   "lon": -0.14675,
+   "lat": 51.54708
+  },
+  {
+   "station": "Caledonian Road & Barnsbury",
+   "px": 1765.0,
+   "py": 262.0,
+   "lon": -0.11499,
+   "lat": 51.54361
+  },
+  {
+   "station": "Dalston Junction",
+   "px": 2140.0,
+   "py": 203.0,
+   "lon": -0.07491,
+   "lat": 51.54614
+  },
+  {
+   "station": "Clapham Junction",
+   "px": 1238.0,
+   "py": 1532.0,
+   "lon": -0.17197,
+   "lat": 51.4648
+  },
+  {
+   "station": "Denmark Hill",
+   "px": 2047.0,
+   "py": 1438.0,
+   "lon": -0.08901,
+   "lat": 51.46816
+  },
+  {
+   "station": "Peckham Rye",
+   "px": 2213.0,
+   "py": 1393.0,
+   "lon": -0.07039,
+   "lat": 51.46945
+  }
+ ],
+ "fit": "affine",
+ "rms_m": 113,
+ "overlay": {
+  "file": "maps/overlay/1897-district.webp",
+  "corners": [
+   [
+    -0.292077,
+    51.556946
+   ],
+   [
+    -0.049684,
+    51.556946
+   ],
+   [
+    -0.049684,
+    51.453799
+   ],
+   [
+    -0.292077,
+    51.453799
+   ]
+  ],
+  "rms_m": 113
+ },
+ "clip": {
+  "include": [
+   82,
+   96,
+   2381,
+   1640
+  ],
+  "exclude": [
+   [
+    30,
+    90,
+    393,
+    727
+   ]
+  ]
+ },
+ "note": "Main sheet only (the Putney-Wimbledon inset at top left is masked out). Away from the edges the base is an accurate street map; at the west and east edges the map squeezes Ealing Broadway, Richmond and the East London line south of Wapping in to fit the sheet (500-800 m off), so those were left out of the fit."
+}

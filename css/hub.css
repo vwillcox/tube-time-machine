@@ -1,0 +1,60 @@
+/* The hub: the Explore launcher and the standard feature sheet (see js/hub.js). */
+
+.hub-btn { position: relative; color: var(--accent); }
+.hub-btn .hub-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel-solid); }
+
+/* ---- launcher ---- */
+.hub-launch { position: absolute; inset: 0; z-index: 30; display: grid; place-items: start center; padding: 76px 12px 12px; background: rgba(15, 16, 20, .28); }
+.hub-launch[hidden] { display: none; }
+.hub-launch-panel {
+  width: min(720px, 100%); max-height: calc(100% - 12px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel-solid); color: var(--ink); border-radius: calc(var(--radius) + 4px); box-shadow: var(--shadow); padding: 16px 18px 18px;
+  animation: hub-in .16s ease-out;
+}
+.hub-launch-panel > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.hub-launch-panel h2 { margin: 0; font: 800 24px/1.1 var(--display); letter-spacing: -.01em; }
+.hub-launch-body h3 { margin: 16px 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.hub-card {
+  position: relative; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; min-height: 64px;
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel-solid); color: var(--ink); font: inherit; cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.hub-card:hover, .hub-card:focus-visible { transform: translateY(-1px); box-shadow: var(--shadow); border-color: transparent; outline: none; }
+.hub-card:focus-visible { box-shadow: 0 0 0 3px var(--accent-2); }
+.hub-ico { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--chip); font-size: 20px; line-height: 1; }
+.hub-ico svg { width: 22px; height: 22px; }
+.hub-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hub-txt b { font-size: 14px; }
+.hub-txt small { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+.hub-new { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.hub-card:has(.hub-new) .hub-txt { padding-right: 36px; }
+.hub-empty { color: var(--ink-3); }
+
+/* ---- feature sheet ---- */
+.hub-sheet {
+  position: absolute; z-index: 21; top: 76px; left: 12px; width: 380px; max-width: calc(100% - 24px);
+  max-height: calc(100% - 76px - var(--tl-h) - 36px); display: flex; flex-direction: column;
+  background: var(--panel-solid); color: var(--ink); border-radius: var(--radius); box-shadow: var(--shadow);
+  font-size: 13px; animation: hub-in .16s ease-out;
+}
+.hub-sheet.is-wide { width: 460px; }
+.hub-sheet-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px 16px; }
+.hub-sheet-head h2 { flex: 1; margin: 0; font: 800 19px/1.15 var(--display); letter-spacing: -.01em; min-width: 0; }
+.hub-sheet-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink-2); font-size: 13px; cursor: pointer; }
+.hub-sheet-x:hover { color: var(--ink); filter: brightness(.95); }
+.hub-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 16px 14px; }
+.hub-sheet-foot { padding: 10px 16px 12px; border-top: 1px solid var(--rule); }
+.hub-sheet-foot[hidden] { display: none; }
+/* a feature sheet replaces the live-train card in the same corner while it's open */
+#app.hub-open .live-card { display: none; }
+#app[data-mode="archive"] .hub-sheet { display: none; }
+
+@media (max-width: 760px) {
+  .hub-launch { padding: 64px 8px 8px; }
+  .hub-launch-panel { padding: 14px; }
+  .hub-grid { grid-template-columns: 1fr; }
+  .hub-sheet, .hub-sheet.is-wide { top: auto; left: 8px; right: 8px; width: auto; bottom: calc(var(--tl-h) + 20px); max-height: 52vh; }
+}
+@keyframes hub-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hub-launch-panel, .hub-sheet { animation: none; } .hub-card { transition: none; } }

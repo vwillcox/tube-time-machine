@@ -1,0 +1,868 @@
+{
+ "about": "Rolling-stock models for Tube Time Machine: original interpretations built from published dimensions and photographs, with no logos, roundels or lettering. Built by tools/stock/ (Blender).",
+ "units": "metres; +X forward (the cab end of a cab car), +Y up, origin at rail-top level under the car centre",
+ "lods": {
+  "0": "close-up: paint/metal/glass/glow materials (glow is KHR_materials_unlit)",
+  "1": "many trains: one vertex-coloured material; _GLOW vertex attribute = 1 on lit windows and lamps"
+ },
+ "load": "GLTFLoader + MeshoptDecoder (three/addons/libs/meshopt_decoder.module.js); see js/stock3d.js",
+ "stocks": {
+  "2009": {
+   "name": "2009 Stock",
+   "years": [
+    2009,
+    null
+   ],
+   "lines": [
+    "victoria"
+   ],
+   "cars": 8,
+   "builder": "Bombardier, Derby",
+   "family": "deep",
+   "width": 2.68,
+   "height": 2.883,
+   "length": {
+    "cab": 16.585,
+    "middle": 16.8825
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "nodes": {
+    "cab": "2009_cab",
+    "middle": "2009_middle"
+   },
+   "lod0": {
+    "file": "2009.glb",
+    "bytes": 116336,
+    "triangles": {
+     "cab": 9958,
+     "middle": 7700
+    }
+   },
+   "lod1": {
+    "file": "2009-lod1.glb",
+    "bytes": 17988,
+    "triangles": {
+     "cab": 878,
+     "middle": 756
+    }
+   }
+  },
+  "1995": {
+   "name": "1995 Stock",
+   "years": [
+    1998,
+    null
+   ],
+   "lines": [
+    "northern"
+   ],
+   "cars": 6,
+   "builder": "GEC Alsthom-Metro-Cammell, Birmingham",
+   "family": "deep",
+   "width": 2.63,
+   "height": 2.875,
+   "length": {
+    "cab": 18.196,
+    "middle": 18.02
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "nodes": {
+    "cab": "1995_cab",
+    "middle": "1995_middle"
+   },
+   "lod0": {
+    "file": "1995.glb",
+    "bytes": 114640,
+    "triangles": {
+     "cab": 9656,
+     "middle": 7930
+    }
+   },
+   "lod1": {
+    "file": "1995-lod1.glb",
+    "bytes": 18152,
+    "triangles": {
+     "cab": 866,
+     "middle": 756
+    }
+   }
+  },
+  "1996": {
+   "name": "1996 Stock",
+   "years": [
+    1997,
+    null
+   ],
+   "lines": [
+    "jubilee"
+   ],
+   "cars": 7,
+   "builder": "GEC Alsthom-Metro-Cammell, Birmingham and Barcelona",
+   "family": "deep",
+   "width": 2.63,
+   "height": 2.875,
+   "length": {
+    "cab": 18.196,
+    "middle": 18.02
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Same bodyshell as the 1995 Stock; red rather than orange displays",
+   "nodes": {
+    "cab": "1996_cab",
+    "middle": "1996_middle"
+   },
+   "lod0": {
+    "file": "1996.glb",
+    "bytes": 114648,
+    "triangles": {
+     "cab": 9656,
+     "middle": 7930
+    }
+   },
+   "lod1": {
+    "file": "1996-lod1.glb",
+    "bytes": 18144,
+    "triangles": {
+     "cab": 866,
+     "middle": 756
+    }
+   }
+  },
+  "1938": {
+   "name": "1938 Stock",
+   "years": [
+    1938,
+    1988
+   ],
+   "lines": [
+    "northern",
+    "bakerloo",
+    "piccadilly"
+   ],
+   "cars": 7,
+   "builder": "Metro-Cammell and Birmingham RC&W",
+   "family": "deep",
+   "width": 2.597,
+   "height": 2.883,
+   "length": {
+    "cab": 15.94,
+    "middle": 15.61
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Painted London Transport train red with a grey roof; the Isle of Wight kept some running until 2021",
+   "nodes": {
+    "cab": "1938_cab",
+    "middle": "1938_middle"
+   },
+   "lod0": {
+    "file": "1938.glb",
+    "bytes": 106832,
+    "triangles": {
+     "cab": 8316,
+     "middle": 7150
+    }
+   },
+   "lod1": {
+    "file": "1938-lod1.glb",
+    "bytes": 15760,
+    "triangles": {
+     "cab": 804,
+     "middle": 756
+    }
+   }
+  },
+  "S7": {
+   "name": "S7 Stock",
+   "years": [
+    2012,
+    null
+   ],
+   "lines": [
+    "district",
+    "circle",
+    "hammersmith"
+   ],
+   "cars": 7,
+   "builder": "Bombardier, Derby",
+   "family": "subsurface",
+   "width": 2.92,
+   "height": 3.68,
+   "length": {
+    "cab": 18.139,
+    "middle": 16.234
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Walk-through trains; the S8 version (8 cars) runs on the Metropolitan",
+   "nodes": {
+    "cab": "S7_cab",
+    "middle": "S7_middle"
+   },
+   "lod0": {
+    "file": "S7.glb",
+    "bytes": 106448,
+    "triangles": {
+     "cab": 10236,
+     "middle": 6050
+    }
+   },
+   "lod1": {
+    "file": "S7-lod1.glb",
+    "bytes": 19180,
+    "triangles": {
+     "cab": 998,
+     "middle": 780
+    }
+   }
+  },
+  "S8": {
+   "name": "S8 Stock",
+   "years": [
+    2010,
+    null
+   ],
+   "lines": [
+    "metropolitan"
+   ],
+   "cars": 8,
+   "builder": "Bombardier, Derby",
+   "family": "subsurface",
+   "width": 2.92,
+   "height": 3.68,
+   "length": {
+    "cab": 18.139,
+    "middle": 16.234
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "The first air-conditioned Underground trains (2010); same bodyshell as the S7",
+   "model": "S7",
+   "nodes": {
+    "cab": "S7_cab",
+    "middle": "S7_middle"
+   },
+   "lod0": {
+    "file": "S7.glb",
+    "bytes": 106448,
+    "triangles": {
+     "cab": 10236,
+     "middle": 6050
+    }
+   },
+   "lod1": {
+    "file": "S7-lod1.glb",
+    "bytes": 19180,
+    "triangles": {
+     "cab": 998,
+     "middle": 780
+    }
+   }
+  },
+  "1992": {
+   "name": "1992 Stock",
+   "years": [
+    1993,
+    null
+   ],
+   "lines": [
+    "central",
+    "waterloo"
+   ],
+   "cars": 8,
+   "builder": "BREL (ABB), Derby",
+   "family": "deep",
+   "width": 2.62,
+   "height": 2.87,
+   "length": {
+    "cab": 16.25,
+    "middle": 15.97
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Externally hung doors; 4-car trains on the Waterloo & City",
+   "nodes": {
+    "cab": "1992_cab",
+    "middle": "1992_middle"
+   },
+   "lod0": {
+    "file": "1992.glb",
+    "bytes": 117940,
+    "triangles": {
+     "cab": 9836,
+     "middle": 7946
+    }
+   },
+   "lod1": {
+    "file": "1992-lod1.glb",
+    "bytes": 18108,
+    "triangles": {
+     "cab": 858,
+     "middle": 756
+    }
+   }
+  },
+  "1973": {
+   "name": "1973 Stock",
+   "years": [
+    1975,
+    null
+   ],
+   "lines": [
+    "piccadilly"
+   ],
+   "cars": 6,
+   "builder": "Metro-Cammell, Birmingham",
+   "family": "deep",
+   "width": 2.629,
+   "height": 2.888,
+   "length": {
+    "cab": 17.473,
+    "middle": 17.676
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Longer cars with extra luggage space, built for the 1977 Heathrow extension",
+   "nodes": {
+    "cab": "1973_cab",
+    "middle": "1973_middle"
+   },
+   "lod0": {
+    "file": "1973.glb",
+    "bytes": 113040,
+    "triangles": {
+     "cab": 9532,
+     "middle": 7748
+    }
+   },
+   "lod1": {
+    "file": "1973-lod1.glb",
+    "bytes": 17876,
+    "triangles": {
+     "cab": 834,
+     "middle": 756
+    }
+   }
+  },
+  "1972": {
+   "name": "1972 Stock",
+   "years": [
+    1972,
+    null
+   ],
+   "lines": [
+    "bakerloo"
+   ],
+   "cars": 7,
+   "builder": "Metro-Cammell, Birmingham",
+   "family": "deep",
+   "width": 2.641,
+   "height": 2.875,
+   "length": {
+    "cab": 16.091,
+    "middle": 15.977
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "The oldest trains in regular passenger service in Britain; silver aluminium bodies",
+   "nodes": {
+    "cab": "1972_cab",
+    "middle": "1972_middle"
+   },
+   "lod0": {
+    "file": "1972.glb",
+    "bytes": 114668,
+    "triangles": {
+     "cab": 9872,
+     "middle": 7946
+    }
+   },
+   "lod1": {
+    "file": "1972-lod1.glb",
+    "bytes": 17820,
+    "triangles": {
+     "cab": 850,
+     "middle": 756
+    }
+   }
+  },
+  "345": {
+   "name": "Class 345 Aventra",
+   "years": [
+    2017,
+    null
+   ],
+   "lines": [
+    "elizabeth"
+   ],
+   "cars": 9,
+   "builder": "Bombardier (now Alstom), Derby",
+   "family": "mainline",
+   "width": 2.772,
+   "height": 3.76,
+   "length": {
+    "cab": 23.615,
+    "middle": 22.5
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Nine walk-through cars, over 200 m long; up to 1,500 people per train",
+   "nodes": {
+    "cab": "345_cab",
+    "middle": "345_middle"
+   },
+   "lod0": {
+    "file": "345.glb",
+    "bytes": 127220,
+    "triangles": {
+     "cab": 11352,
+     "middle": 8492
+    }
+   },
+   "lod1": {
+    "file": "345-lod1.glb",
+    "bytes": 21604,
+    "triangles": {
+     "cab": 1252,
+     "middle": 1044
+    }
+   }
+  },
+  "710": {
+   "name": "Class 710 Aventra",
+   "years": [
+    2019,
+    null
+   ],
+   "lines": [
+    "weaver",
+    "liberty",
+    "suffragette",
+    "lioness"
+   ],
+   "cars": 4,
+   "builder": "Bombardier (now Alstom), Derby",
+   "family": "mainline",
+   "width": 2.78,
+   "height": 3.78,
+   "length": {
+    "cab": 21.0,
+    "middle": 20.4
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Four- and five-car walk-through trains on the Overground",
+   "nodes": {
+    "cab": "710_cab",
+    "middle": "710_middle"
+   },
+   "lod0": {
+    "file": "710.glb",
+    "bytes": 109540,
+    "triangles": {
+     "cab": 9660,
+     "middle": 7040
+    }
+   },
+   "lod1": {
+    "file": "710-lod1.glb",
+    "bytes": 18964,
+    "triangles": {
+     "cab": 1084,
+     "middle": 876
+    }
+   }
+  },
+  "378": {
+   "name": "Class 378 Capitalstar",
+   "years": [
+    2009,
+    null
+   ],
+   "lines": [
+    "mildmay",
+    "windrush"
+   ],
+   "cars": 5,
+   "builder": "Bombardier (now Alstom), Derby",
+   "family": "mainline",
+   "width": 2.8,
+   "height": 3.78,
+   "length": {
+    "cab": 20.46,
+    "middle": 20.14
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Electrostars with longitudinal seats; dual voltage on the Mildmay line",
+   "nodes": {
+    "cab": "378_cab",
+    "middle": "378_middle"
+   },
+   "lod0": {
+    "file": "378.glb",
+    "bytes": 117432,
+    "triangles": {
+     "cab": 11264,
+     "middle": 7452
+    }
+   },
+   "lod1": {
+    "file": "378-lod1.glb",
+    "bytes": 19392,
+    "triangles": {
+     "cab": 1090,
+     "middle": 876
+    }
+   }
+  },
+  "B07": {
+   "name": "DLR B07 Stock",
+   "years": [
+    2008,
+    null
+   ],
+   "lines": [
+    "dlr"
+   ],
+   "cars": 6,
+   "builder": "Bombardier, Bautzen (Germany)",
+   "family": "light",
+   "width": 2.65,
+   "height": 3.47,
+   "length": {
+    "cab": 14.4,
+    "middle": 14.4
+   },
+   "parts": {
+    "cab": "unit half (articulated section)",
+    "middle": "unit half"
+   },
+   "formation": "units",
+   "note": "Driverless two-section articulated units, run in twos and threes; the B90/B92/B2K look much the same",
+   "nodes": {
+    "cab": "B07_cab",
+    "middle": "B07_middle"
+   },
+   "lod0": {
+    "file": "B07.glb",
+    "bytes": 95840,
+    "triangles": {
+     "cab": 7830,
+     "middle": 6448
+    }
+   },
+   "lod1": {
+    "file": "B07-lod1.glb",
+    "bytes": 15684,
+    "triangles": {
+     "cab": 730,
+     "middle": 636
+    }
+   }
+  },
+  "met1863": {
+   "name": "Metropolitan steam train",
+   "years": [
+    1863,
+    1905
+   ],
+   "lines": [
+    "metropolitan",
+    "district",
+    "circle",
+    "hammersmith"
+   ],
+   "cars": 5,
+   "builder": "Beyer, Peacock & Co., Manchester (locomotives)",
+   "family": "steam",
+   "width": 2.6,
+   "height": 3.77,
+   "length": {
+    "cab": 9.52,
+    "middle": 12.46
+   },
+   "parts": {
+    "cab": "A class 4-4-0 tank locomotive",
+    "middle": "eight-wheeled carriage"
+   },
+   "formation": "loco",
+   "note": "Condensing 4-4-0 tank engines (the A class, from 1864) hauling gas-lit wooden carriages; electric trains took over the inner London lines in 1905",
+   "nodes": {
+    "cab": "met1863_cab",
+    "middle": "met1863_middle"
+   },
+   "lod0": {
+    "file": "met1863.glb",
+    "bytes": 94020,
+    "triangles": {
+     "cab": 6148,
+     "middle": 4066
+    }
+   },
+   "lod1": {
+    "file": "met1863-lod1.glb",
+    "bytes": 25556,
+    "triangles": {
+     "cab": 1050,
+     "middle": 600
+    }
+   }
+  },
+  "csl1890": {
+   "name": "City & South London train",
+   "years": [
+    1890,
+    1924
+   ],
+   "lines": [
+    "csl"
+   ],
+   "cars": 4,
+   "builder": "Mather & Platt (first locomotives)",
+   "family": "electric",
+   "width": 2.06,
+   "height": 2.5,
+   "length": {
+    "cab": 5.16,
+    "middle": 10.72
+   },
+   "parts": {
+    "cab": "electric locomotive",
+    "middle": "\"padded cell\" carriage"
+   },
+   "formation": "loco",
+   "note": "The world's first deep-level electric railway; with only slits for windows, its carriages were nicknamed padded cells",
+   "nodes": {
+    "cab": "csl1890_cab",
+    "middle": "csl1890_middle"
+   },
+   "lod0": {
+    "file": "csl1890.glb",
+    "bytes": 62812,
+    "triangles": {
+     "cab": 2122,
+     "middle": 4152
+    }
+   },
+   "lod1": {
+    "file": "csl1890-lod1.glb",
+    "bytes": 16600,
+    "triangles": {
+     "cab": 362,
+     "middle": 608
+    }
+   }
+  },
+  "A60": {
+   "name": "A60/A62 Stock",
+   "years": [
+    1961,
+    2012
+   ],
+   "lines": [
+    "metropolitan",
+    "eastlondon"
+   ],
+   "cars": 8,
+   "builder": "Cravens, Sheffield",
+   "family": "subsurface",
+   "width": 2.946,
+   "height": 3.683,
+   "length": {
+    "cab": 16.167,
+    "middle": 16.167
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Ran on the Metropolitan for over 50 years, and on the East London line from 1977 to 2007. Shown in its original unpainted aluminium; refurbished in the corporate livery in 1994\u201398",
+   "nodes": {
+    "cab": "A60_cab",
+    "middle": "A60_middle"
+   },
+   "lod0": {
+    "file": "A60.glb",
+    "bytes": 107752,
+    "triangles": {
+     "cab": 10104,
+     "middle": 6910
+    }
+   },
+   "lod1": {
+    "file": "A60-lod1.glb",
+    "bytes": 17160,
+    "triangles": {
+     "cab": 840,
+     "middle": 756
+    }
+   }
+  },
+  "C69": {
+   "name": "C69/C77 Stock",
+   "years": [
+    1970,
+    2014
+   ],
+   "lines": [
+    "circle",
+    "hammersmith",
+    "district"
+   ],
+   "cars": 6,
+   "builder": "Metro-Cammell, Washwood Heath (Birmingham)",
+   "family": "subsurface",
+   "width": 2.92,
+   "height": 3.68,
+   "length": {
+    "cab": 16.03,
+    "middle": 14.97
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Four pairs of doors a side on every car; ran on the Circle, the Hammersmith & City and the District's Wimbledon\u2013Edgware Road trains. Shown in its original bare aluminium; refurbished in red, white and blue in 1991\u201394",
+   "nodes": {
+    "cab": "C69_cab",
+    "middle": "C69_middle"
+   },
+   "lod0": {
+    "file": "C69.glb",
+    "bytes": 117072,
+    "triangles": {
+     "cab": 11130,
+     "middle": 7914
+    }
+   },
+   "lod1": {
+    "file": "C69-lod1.glb",
+    "bytes": 17560,
+    "triangles": {
+     "cab": 904,
+     "middle": 756
+    }
+   }
+  },
+  "D78": {
+   "name": "D78 Stock",
+   "years": [
+    1980,
+    2017
+   ],
+   "lines": [
+    "district",
+    "eastlondon"
+   ],
+   "cars": 6,
+   "builder": "Metro-Cammell, Washwood Heath (Birmingham)",
+   "family": "subsurface",
+   "width": 2.85,
+   "height": 3.62,
+   "length": {
+    "cab": 18.37,
+    "middle": 18.12
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Longer cars with four single-leaf doors a side; ran on the District (except the Wimbledon\u2013Edgware Road trains) and on the East London line in 1985\u201387. Shown in its original unpainted aluminium; refurbished in 2005\u201308",
+   "nodes": {
+    "cab": "D78_cab",
+    "middle": "D78_middle"
+   },
+   "lod0": {
+    "file": "D78.glb",
+    "bytes": 105364,
+    "triangles": {
+     "cab": 9728,
+     "middle": 7128
+    }
+   },
+   "lod1": {
+    "file": "D78-lod1.glb",
+    "bytes": 18576,
+    "triangles": {
+     "cab": 926,
+     "middle": 876
+    }
+   }
+  },
+  "OP": {
+   "name": "O and P Stock",
+   "years": [
+    1937,
+    1981
+   ],
+   "lines": [
+    "hammersmith",
+    "circle",
+    "metropolitan",
+    "district"
+   ],
+   "cars": 6,
+   "builder": "Gloucester RC&W and Birmingham RC&W",
+   "family": "subsurface",
+   "width": 2.956,
+   "height": 3.594,
+   "length": {
+    "cab": 15.54,
+    "middle": 15.54
+   },
+   "parts": {
+    "cab": "driving car",
+    "middle": "intermediate car"
+   },
+   "note": "Built for the Hammersmith & City (from 1937) and the Metropolitan, with body sides flared at the bottom instead of running boards; on the Circle from 1947; converted to CO/CP Stock from 1955 and last ran, on the District, in 1981",
+   "nodes": {
+    "cab": "OP_cab",
+    "middle": "OP_middle"
+   },
+   "lod0": {
+    "file": "OP.glb",
+    "bytes": 101412,
+    "triangles": {
+     "cab": 9266,
+     "middle": 6812
+    }
+   },
+   "lod1": {
+    "file": "OP-lod1.glb",
+    "bytes": 15256,
+    "triangles": {
+     "cab": 820,
+     "middle": 696
+    }
+   }
+  }
+ }
+}

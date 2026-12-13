@@ -1,0 +1,145 @@
+/* Then & now (js/features/compare.js) */
+
+/* ---- the second map: inside the main map's container, over its canvas and markers, under its controls ---- */
+.cmp-twin { position: absolute; inset: 0; pointer-events: none; clip-path: inset(0 0 0 100%); }
+.cmp-twin.is-loading { background: var(--paper); }
+.cmp-twin .maplibregl-control-container { display: none; }
+
+/* over the right-hand side the main map's stations are hidden: so are their tips and pointer */
+html.cmp-on-b #tooltip { visibility: hidden !important; }
+html.cmp-on-b #map > .maplibregl-canvas-container canvas { cursor: inherit !important; }
+
+/* ---- the divider and the year in each corner ---- */
+.cmp-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.cmp-div {
+  position: absolute; top: 0; bottom: 0; left: -10px; width: 20px; pointer-events: auto; cursor: ew-resize; touch-action: none;
+  will-change: transform;
+}
+.cmp-line {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .18), 0 0 10px rgba(0, 0, 0, .35);
+}
+.cmp-knob {
+  position: absolute; left: 50%; top: calc((100% - var(--tl-h)) / 2); width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  display: grid; place-items: center; border-radius: 50%; background: #fff; color: #1b1d22; box-shadow: var(--shadow);
+  transition: transform .12s ease;
+}
+.cmp-knob svg { width: 22px; height: 22px; }
+.cmp-knob:focus { outline: none; }
+.cmp-knob:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+.cmp-div:hover .cmp-knob, .cmp-div.is-dragging .cmp-knob { transform: scale(1.08); }
+
+.cmp-tag {
+  position: absolute; top: 76px; max-width: min(260px, 38%); padding: 6px 12px 7px; border-radius: 12px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow); backdrop-filter: blur(8px); transition: opacity .2s ease;
+}
+.cmp-tag.a { left: 12px; }
+.cmp-tag.b { right: 12px; text-align: right; }
+#app:not(.panel-hidden) .cmp-tag.b { right: calc(var(--panel-w) + 24px); }
+.cmp-tag b { display: block; font: 800 26px/1.05 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.cmp-tag small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-tag small:empty { display: none; }
+/* the divider is right up against a corner: that year's label steps aside */
+.cmp-ui.is-left .cmp-tag.a, .cmp-ui.is-right .cmp-tag.b { opacity: 0; }
+
+/* ---- the controls: a compact bar, top middle of the map you can see (bottom, above the timeline, on a phone) ---- */
+.hub-sheet[data-feature="compare"] {
+  top: 76px; left: 0; right: 0; margin: 0 auto; width: max(330px, min(540px, calc(100% - 340px))); max-height: none;
+}
+#app:not(.panel-hidden) .hub-sheet[data-feature="compare"] {
+  right: calc(var(--panel-w) + 24px); width: max(330px, min(540px, calc(100% - var(--panel-w) - 24px - 340px)));
+}
+.hub-sheet[data-feature="compare"] .hub-sheet-head { position: absolute; top: 10px; right: 10px; padding: 0; }
+.hub-sheet[data-feature="compare"] .hub-sheet-head h2 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.hub-sheet[data-feature="compare"] .hub-sheet-x:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.hub-sheet[data-feature="compare"] .hub-sheet-body { padding: 8px 10px 10px; overflow: visible; }
+
+/* the search list and a picked station's card drop from the top bar: over these controls, not hidden behind them */
+#app:has(.hub-sheet[data-feature="compare"]) .topbar { z-index: 22; }
+
+.cmp-row { display: flex; align-items: center; gap: 8px; }
+.cmp-row:first-child { padding-right: 38px; }
+.cmp-side { display: flex; align-items: center; flex: 1 1 0; min-width: 0; border-radius: 12px; background: var(--chip); }
+.cmp-step {
+  flex: none; width: 34px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2);
+  font: 600 22px/1 var(--font); cursor: pointer;
+}
+.cmp-step:hover:not(:disabled) { color: var(--ink); }
+.cmp-step:disabled { opacity: .3; cursor: default; }
+.cmp-step:focus-visible, .cmp-swap:focus-visible, .cmp-tools button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.cmp-year { position: relative; flex: 1; min-width: 0; text-align: center; border-radius: 8px; cursor: pointer; }
+.cmp-year-v { display: block; font: 800 23px/40px var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.cmp-year-v::after { content: "▾"; margin-left: 4px; font: 400 11px/1 var(--font); color: var(--ink-3); vertical-align: 4px; }
+/* the native picker, invisible over the year: a wheel on a phone, a list you can type into on a computer */
+.cmp-year select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.cmp-year:has(select:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.cmp-swap {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: var(--chip); color: var(--ink); cursor: pointer;
+}
+.cmp-swap svg { width: 20px; height: 20px; }
+.cmp-swap:hover, .cmp-step:hover:not(:disabled) { filter: brightness(.95); }
+
+.cmp-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 8px 2px 6px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.cmp-read b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cmp-big { font-size: 13.5px; }
+.cmp-big em { margin-left: 2px; font-style: normal; font-weight: 700; color: var(--ink); }
+.cmp-note { color: var(--ink-3); }
+.cmp-lines { flex-basis: 100%; min-width: 0; }
+.cmp-lines summary {
+  display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; padding: 2px 8px 2px 4px; margin-left: -4px;
+  border-radius: 8px; cursor: pointer; list-style: none; color: var(--ink);
+}
+.cmp-lines summary::-webkit-details-marker { display: none; }
+.cmp-lines summary::after { content: "▾"; font-size: 10px; color: var(--ink-3); }
+.cmp-lines[open] summary::after { content: "▴"; }
+.cmp-lines summary:hover { background: var(--chip); }
+.cmp-lines summary:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 0; }
+.cmp-sw { display: inline-flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+/* the faint edge keeps the darkest lines (the Northern is black) visible on the dark panel */
+.cmp-sw i, .cmp-ln i { display: inline-block; width: 10px; height: 4px; border-radius: 2px; background: var(--lc); box-shadow: 0 0 0 .5px var(--ink-3); }
+.cmp-lines > div { margin-top: 4px; line-height: 1.6; }
+.cmp-k { color: var(--ink-3); margin-right: 2px; }
+.cmp-ln { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; white-space: nowrap; color: var(--ink); }
+
+.cmp-tools { flex-wrap: wrap; gap: 6px; }
+.cmp-presets { display: flex; gap: 4px; margin-right: auto; }
+.cmp-tools button {
+  min-height: 30px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--chip); color: var(--ink-2);
+  font: 600 12.5px/1 var(--font); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.cmp-tools button:hover { color: var(--ink); }
+.cmp-tools button[aria-pressed="true"] { background: var(--ink); color: var(--panel-solid); }
+.cmp-old[aria-pressed="true"]::before { content: "✓ "; }
+.cmp-link { display: inline-flex; align-items: center; gap: 5px; }
+.cmp-link svg { width: 15px; height: 15px; flex: none; }
+
+@media (max-width: 760px) {
+  .hub-sheet[data-feature="compare"], #app:not(.panel-hidden) .hub-sheet[data-feature="compare"] {
+    /* above the attribution and scale bar, which sit just over the timeline */
+    top: auto; bottom: calc(var(--tl-h) + 52px); left: 8px; right: 8px; width: auto; margin: 0;
+  }
+  .cmp-tag { top: 216px; padding: 5px 10px 6px; }
+  #app:not(.panel-hidden) .cmp-tag.b { right: 12px; }
+  .cmp-tag b { font-size: 21px; }
+  .cmp-step { width: 30px; }
+  .cmp-year-v { font-size: 21px; }
+  .cmp-read { font-size: 12px; }
+  .cmp-big { font-size: 13px; }
+  /* opened, the list of lines scrolls in a short box, so the sheet never buries the map */
+  .cmp-lines > div { max-height: 16vh; overflow-y: auto; overscroll-behavior: contain; }
+  .cmp-lines summary { gap: 6px; }
+  .cmp-sw { gap: 1px; flex-wrap: nowrap; overflow: hidden; }
+  .cmp-sw i { width: 6px; }
+  .cmp-tools { gap: 5px; }
+  .cmp-presets { gap: 3px; }
+  .cmp-tools button { min-height: 32px; padding: 4px 8px; }
+  .cmp-link { width: 34px; justify-content: center; }
+  .cmp-link span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp-knob, .cmp-tag { transition: none; }
+  .cmp-div:hover .cmp-knob, .cmp-div.is-dragging .cmp-knob { transform: none; }
+}

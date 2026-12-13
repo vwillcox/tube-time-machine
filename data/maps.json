@@ -1,0 +1,213 @@
+[
+ {
+  "id": "1867-met",
+  "year": 1867,
+  "title": "Metropolitan Railway and its extensions",
+  "credit": "Kell Brothers for the Metropolitan Railway",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Metropolitan_Railway_Map%2C_c_1867.jpg",
+  "file": "maps/1867-met.jpg",
+  "overlay": {"file": "maps/overlay/1867-met.webp", "corners": [[-0.230908, 51.560391], [-0.056112, 51.560391], [-0.056112, 51.455405], [-0.230908, 51.455405]], "rms_m": 146}
+ },
+ {
+  "id": "1888-district",
+  "year": 1888,
+  "title": "District Railway county map",
+  "credit": "Metropolitan District Railway guide",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:DISTRICT%281888%29_p027_-_District_Railway_County_Map.jpg",
+  "file": "maps/1888-district.jpg",
+  "overlay": {"file": "maps/overlay/1888-district.webp", "corners": [[-0.408484, 51.681566], [0.05649, 51.681566], [0.05649, 51.328258], [-0.408484, 51.328258]], "rms_m": 40, "warped": true, "note": "A diagram, bent to fit real geography: stations line up, everything between is stretched."}
+ },
+ {
+  "id": "1897-district",
+  "year": 1897,
+  "title": "District Railway miniature map of London",
+  "credit": "Metropolitan District Railway",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_District_Railway_Miniature_Map_of_London%2C_1897.png",
+  "file": "maps/1897-district.jpg",
+  "overlay": {"file": "maps/overlay/1897-district.webp", "corners": [[-0.292077, 51.556946], [-0.049684, 51.556946], [-0.049684, 51.453799], [-0.292077, 51.453799]], "rms_m": 113}
+ },
+ {
+  "id": "1897-meyers",
+  "year": 1897,
+  "title": "London's underground railways (Meyers Konversations-Lexikon)",
+  "credit": "Meyers Konversations-Lexikon",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:London_Subway_-_Meyers_Konversations-Lexikon_Bd._16_1897.jpg",
+  "file": "maps/1897-meyers.jpg"
+ },
+ {
+  "id": "1899-bartholomew",
+  "year": 1899,
+  "title": "Central London railway termini",
+  "credit": "J. G. Bartholomew",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Railway_Map_of_Central_London_1899.png",
+  "file": "maps/1899-bartholomew.jpg",
+  "overlay": {"file": "maps/overlay/1899-bartholomew.webp", "corners": [[-0.223488, 51.550861], [-0.039701, 51.550861], [-0.039701, 51.472646], [-0.223488, 51.472646]], "rms_m": 108}
+ },
+ {
+  "id": "1905-railways",
+  "year": 1905,
+  "title": "Railways in central London (Royal Commission on London Traffic)",
+  "credit": "Royal Commission on London Traffic",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Map_of_Railways_in_Central_London%2C_1905.jpg",
+  "file": "maps/1905-railways.jpg",
+  "overlay": {"file": "maps/overlay/1905-railways.webp", "corners": [[-0.227687, 51.540788], [-0.071367, 51.540788], [-0.071367, 51.48055], [-0.227687, 51.48055]], "rms_m": 82}
+ },
+ {
+  "id": "1906-latest-tube",
+  "year": 1906,
+  "title": "'London's Latest Tube' advert for the Piccadilly",
+  "credit": "Great Northern, Piccadilly & Brompton Railway",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:London%27s_Latest_Tube_%281906_advert%29.jpg",
+  "file": "maps/1906-latest-tube.jpg"
+ },
+ {
+  "id": "1907-baedeker",
+  "year": 1907,
+  "title": "Baedeker's map of London",
+  "credit": "Karl Baedeker",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Baedeker_London_1907.jpg",
+  "file": "maps/1907-baedeker.jpg",
+  "overlay": {"file": "maps/overlay/1907-baedeker.webp", "corners": [[-0.234257, 51.555102], [-0.035273, 51.555102], [-0.035273, 51.457619], [-0.234257, 51.457619]], "rms_m": 135}
+ },
+ {
+  "id": "1908-tube",
+  "year": 1908,
+  "title": "The first joint 'UNDERGROUND' map",
+  "credit": "Underground Electric Railways of London",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Tube_map_1908.jpg",
+  "file": "maps/1908-tube.jpg",
+  "overlay": {"file": "maps/overlay/1908-tube.webp", "corners": [[-0.261658, 51.577891], [-0.050046, 51.577891], [-0.050046, 51.458938], [-0.261658, 51.458938]], "rms_m": 16, "warped": true, "note": "A diagram, bent to fit real geography: stations line up, everything between is stretched."}
+ },
+ {
+  "id": "1908-tube-2",
+  "year": 1908,
+  "title": "UNDERGROUND map (second printing)",
+  "credit": "Underground Electric Railways of London",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Tube_map_1908-2.jpg",
+  "file": "maps/1908-tube-2.jpg"
+ },
+ {
+  "id": "1908-evans",
+  "year": 1908,
+  "title": "Brief guide to London: railway map",
+  "credit": "D. H. Evans & Co.",
+  "license": "Public domain (no known restrictions)",
+  "source": "https://commons.wikimedia.org/wiki/File:Brief_guide_to_London_%281908%29_%2814776382024%29.jpg",
+  "file": "maps/1908-evans.jpg"
+ },
+ {
+  "id": "1913-what-to-see",
+  "year": 1913,
+  "title": "Underground: what to see and how to see it",
+  "credit": "Electric Railway House (BnF Gallica scan)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Map_of_London._Underground._Electric_railways._What_to_see_and_how_to_see_it._Stations_everywhere..._-_btv1b8459247b_%281_of_2%29.jpg",
+  "file": "maps/1913-what-to-see.jpg",
+  "overlay": {"file": "maps/overlay/1913-what-to-see.webp", "corners": [[-0.376331, 51.597143], [-0.018867, 51.597143], [-0.018867, 51.415626], [-0.376331, 51.415626]], "rms_m": 176}
+ },
+ {
+  "id": "1914-underground",
+  "year": 1914,
+  "title": "Underground map of London",
+  "credit": "Johnson, Riddle & Co. (BnF Gallica scan)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Underground_map_of_London_-_btv1b8459859m.jpg",
+  "file": "maps/1914-underground.jpg",
+  "overlay": {"file": "maps/overlay/1914-underground.webp", "corners": [[-0.37514, 51.59645], [-0.019611, 51.59645], [-0.019611, 51.417369], [-0.37514, 51.417369]], "rms_m": 182}
+ },
+ {
+  "id": "1915-baedeker",
+  "year": 1915,
+  "title": "Baedeker's railway map of central London",
+  "credit": "Karl Baedeker",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Railway_Map_of_Central_London%2C_1915.jpg",
+  "file": "maps/1915-baedeker.jpg",
+  "overlay": {"file": "maps/overlay/1915-baedeker.webp", "corners": [[-0.231285, 51.561676], [-0.077059, 51.561676], [-0.077059, 51.455004], [-0.231285, 51.455004]], "rms_m": 78, "note": "Aligned by hand, so expect some wobble. Fold creases digitally smoothed; the original scan is in the archive."}
+ },
+ {
+  "id": "1915-wonderground",
+  "year": 1915,
+  "title": "'Wonderground' map of London Town",
+  "credit": "MacDonald Gill (d. 1947)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Wonderground_Map_of_London_Town.jpg",
+  "file": "maps/1915-wonderground.jpg"
+ },
+ {
+  "id": "1920-erj",
+  "year": 1920,
+  "title": "London's tubes (Electric Railway Journal)",
+  "credit": "Electric Railway Journal",
+  "license": "Public domain (no known restrictions)",
+  "source": "https://commons.wikimedia.org/wiki/File:Electric_railway_journal_%281920%29_%2814757920221%29.jpg",
+  "file": "maps/1920-erj.jpg"
+ },
+ {
+  "id": "1926-stingemore",
+  "year": 1926,
+  "title": "Underground map by F. H. Stingemore",
+  "credit": "F. H. Stingemore (d. 1954)",
+  "license": "Public domain in the UK since 2025",
+  "source": "https://commons.wikimedia.org/wiki/File:Tube_map_1926.jpg",
+  "file": "maps/1926-stingemore.jpg",
+  "overlay": {"file": "maps/overlay/1926-stingemore.webp", "corners": [[-0.348533, 51.627244], [-0.057743, 51.627244], [-0.057743, 51.37761], [-0.348533, 51.37761]], "rms_m": 32, "warped": true, "note": "A diagram, bent to fit real geography: stations line up, everything between is stretched."}
+ },
+ {
+  "id": "1928-bacon",
+  "year": 1928,
+  "title": "Bacon's pocket map of London",
+  "credit": "G. W. Bacon & Co.",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bacons-Pocket-London-46.jpg",
+  "file": "maps/1928-bacon.jpg"
+ },
+ {
+  "id": "1928-wonderground",
+  "year": 1928,
+  "title": "'Wonderground' map (1928 reissue)",
+  "credit": "MacDonald Gill (d. 1947)",
+  "license": "CC0 / public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Leslie_MacDonald_Gill%27s_famous_%E2%80%98Wonderground%E2%80%99_map_of_London.jpg",
+  "file": "maps/1928-wonderground.jpg"
+ },
+ {
+  "id": "1934-bacon",
+  "year": 1934,
+  "title": "Bacon's map of London",
+  "credit": "G. W. Bacon & Co.",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:London_map_-_Bacon_-_1934.jpg",
+  "file": "maps/1934-bacon.jpg",
+  "overlay": {"file": "maps/overlay/1934-bacon.webp", "corners": [[-0.232828, 51.554575], [-0.073705, 51.554575], [-0.073705, 51.477078], [-0.232828, 51.477078]], "rms_m": 13, "warped": true, "note": "Rubber-sheeted to modern streets: stations and bridges line up, with small stretches in between."}
+ },
+ {
+  "id": "1935-stanford",
+  "year": 1935,
+  "title": "Map of London tube stations",
+  "credit": "Edward Stanford Ltd",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Map_of_London_tube_stations_-_1935_-_Edward_Stanford_Ltd.jpg",
+  "file": "maps/1935-stanford.jpg"
+ },
+ {
+  "id": "1946-plan",
+  "year": 1946,
+  "title": "Proposed new railways (Railway (London Plan) Committee)",
+  "credit": "Ministry of War Transport",
+  "license": "Crown copyright expired",
+  "source": "https://commons.wikimedia.org/wiki/File:Report_to_the_Minister_of_War_Transport_21_January_1946_Map_2.png",
+  "file": "maps/1946-plan.jpg",
+  "overlay": {"file": "maps/overlay/1946-plan.webp", "corners": [[-0.510674, 51.71964], [0.125583, 51.71964], [0.125583, 51.370768], [-0.510674, 51.370768]], "rms_m": 69}
+ }
+]

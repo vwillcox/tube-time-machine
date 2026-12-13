@@ -1,0 +1,400 @@
+{
+  "asOf": "2026-11",
+  "about": "Trains in passenger service on each line in late 2026, for the live-train card. Facts checked against the sources listed (mostly Wikipedia, cross-checked with TfL board papers and rail press). Only today's fleets are listed, so for earlier years stockFor() returns just those of them already running, not the trains they replaced.",
+  "fields": {
+    "types": "One entry per train type: name, short (for combined labels), builder (and where built), topSpeedKmh (design maximum as published), sources.",
+    "lines": "Keyed by the app's line ids from network.json. fleets: the types running there, each with cars, introduced (year it first carried passengers on this line; null = not verified), optional firstService (year the type first carried passengers anywhere, when earlier), status, optional formation/expected/note. Plus depots, note (one fact, max 90 chars), label (combined name when several fleets run), uncertain, sources. 'see' points a historic id at the line(s) that run its route today.",
+    "status": "'in service', 'entering service' (phased roll-out), 'being withdrawn', or 'testing' (not yet carrying passengers; shown as upcoming)."
+  },
+  "types": {
+    "1972": {
+      "name": "1972 Stock",
+      "short": "1972 Stock",
+      "builder": "Metro-Cammell, Washwood Heath (Birmingham)",
+      "topSpeedKmh": 72,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1972_Stock"]
+    },
+    "1973": {
+      "name": "1973 Stock",
+      "short": "1973 Stock",
+      "builder": "Metro-Cammell, Washwood Heath (Birmingham)",
+      "topSpeedKmh": 72,
+      "note": "Built with extra luggage space for the 1975 Heathrow extension",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1973_Stock"]
+    },
+    "1992": {
+      "name": "1992 Stock",
+      "short": "1992 Stock",
+      "builder": "BREL (ABB), Derby Litchurch Lane",
+      "topSpeedKmh": 100,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1992_Stock"]
+    },
+    "1995": {
+      "name": "1995 Stock",
+      "short": "1995 Stock",
+      "builder": "GEC Alsthom-Metro-Cammell (now Alstom), Washwood Heath (Birmingham)",
+      "topSpeedKmh": 100,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1995_Stock"]
+    },
+    "1996": {
+      "name": "1996 Stock",
+      "short": "1996 Stock",
+      "builder": "GEC Alsthom-Metro-Cammell (now Alstom), Washwood Heath (Birmingham) and Barcelona",
+      "topSpeedKmh": 100,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1996_Stock"]
+    },
+    "2009": {
+      "name": "2009 Stock",
+      "short": "2009 Stock",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 80,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_2009_Stock"]
+    },
+    "S7": {
+      "name": "S7 Stock",
+      "short": "S7",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 100,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_S_Stock"]
+    },
+    "S8": {
+      "name": "S8 Stock",
+      "short": "S8",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 100,
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_S_Stock"]
+    },
+    "2024": {
+      "name": "2024 Stock",
+      "short": "2024 Stock",
+      "aka": "new Piccadilly line trains (Siemens Inspiro)",
+      "builder": "Siemens Mobility, Goole and Vienna",
+      "topSpeedKmh": 100,
+      "note": "First air-conditioned deep-level Tube trains; 94 on order",
+      "sources": [
+        "https://en.wikipedia.org/wiki/London_Underground_2024_Stock",
+        "https://www.ianvisits.co.uk/articles/piccadilly-lines-new-3-4bn-trains-hit-another-delay-as-testing-slips-87904/",
+        "https://railway-news.com/innotrans-2026-londons-first-deep-tube-train-with-air-conditioning/"
+      ]
+    },
+    "345": {
+      "name": "Class 345 Aventra",
+      "short": "Class 345",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 145,
+      "sources": ["https://en.wikipedia.org/wiki/British_Rail_Class_345"]
+    },
+    "378": {
+      "name": "Class 378 Capitalstar",
+      "short": "Class 378",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 120,
+      "note": "57 five-car Electrostars; TfL plans to keep them until about 2044",
+      "sources": ["https://en.wikipedia.org/wiki/British_Rail_Class_378"]
+    },
+    "710/1": {
+      "name": "Class 710/1 Aventra",
+      "short": "Class 710/1",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 120,
+      "note": "AC-only units (25 kV overhead)",
+      "sources": ["https://en.wikipedia.org/wiki/British_Rail_Class_710"]
+    },
+    "710/2": {
+      "name": "Class 710/2 Aventra",
+      "short": "Class 710/2",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 120,
+      "note": "Dual-voltage: 25 kV overhead and 750 V DC third rail",
+      "sources": ["https://en.wikipedia.org/wiki/British_Rail_Class_710"]
+    },
+    "710/3": {
+      "name": "Class 710/3 Aventra",
+      "short": "710/3",
+      "builder": "Bombardier (now Alstom), Derby Litchurch Lane",
+      "topSpeedKmh": 120,
+      "note": "Six five-car dual-voltage units, renumbered from 710/2 after delivery",
+      "sources": ["https://en.wikipedia.org/wiki/British_Rail_Class_710"]
+    },
+    "717": {
+      "name": "Class 717 Desiro City",
+      "short": "Class 717",
+      "builder": "Siemens Mobility, Krefeld",
+      "topSpeedKmh": 137,
+      "sources": ["https://en.wikipedia.org/wiki/British_Rail_Class_717"]
+    },
+    "B23": {
+      "name": "B23 Stock",
+      "short": "B23",
+      "builder": "CAF, Beasain (Spain)",
+      "topSpeedKmh": 80,
+      "note": "Withdrawn in Nov 2025 after a wet-rail overrun; back in service from 7 Sep 2026",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Docklands_Light_Railway_B23_Stock",
+        "https://www.britishtramsonline.co.uk/news/?p=64559"
+      ]
+    },
+    "B07": {
+      "name": "B07 Stock",
+      "short": "B07",
+      "aka": "B2007",
+      "builder": "Bombardier, Bautzen (Germany)",
+      "topSpeedKmh": 80,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Docklands_Light_Railway",
+        "https://www.railwaygazette.com/docklands-light-railway-car-unveiled/32796.article"
+      ]
+    },
+    "B90": {
+      "name": "B90/B92/B2K Stock",
+      "short": "B90–B2K",
+      "builder": "BN (later Bombardier), Bruges (Belgium)",
+      "topSpeedKmh": 80,
+      "note": "Being scrapped as the B23s arrive; ten units had gone for scrap by Nov 2025",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Docklands_Light_Railway",
+        "https://www.britishtramsonline.co.uk/news/?p=60674"
+      ]
+    }
+  },
+  "lines": {
+    "bakerloo": {
+      "fleets": [
+        { "type": "1972", "cars": 7, "introduced": 1977, "firstService": 1972, "status": "in service" }
+      ],
+      "depots": ["Stonebridge Park"],
+      "note": "Oldest trains in regular UK passenger service; first carried passengers in 1972",
+      "uncertain": "1972 Stock first ran on the Bakerloo in April 1977, moved to the new Jubilee in 1979, and settled back on the Bakerloo around 1988–89 (sources differ). Replacement not expected before the late 2030s.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/London_Underground_1972_Stock",
+        "https://www.ianvisits.co.uk/articles/the-50th-anniversary-of-london-undergrounds-bakerloo-line-trains-55572/"
+      ]
+    },
+    "central": {
+      "fleets": [
+        { "type": "1992", "cars": 8, "introduced": 1993, "status": "in service" }
+      ],
+      "depots": ["Hainault", "Ruislip"],
+      "note": "Being rebuilt with new AC motors under the Central Line Improvement Programme",
+      "uncertain": "Refurbishment is slow: as of Oct 2026 a sixth rebuilt train had finished testing, and TfL aims for nine by March 2027.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/London_Underground_1992_Stock",
+        "https://www.ianvisits.co.uk/articles/a-review-of-londons-recent-railway-upgrades-3-93214/"
+      ]
+    },
+    "circle": {
+      "fleets": [
+        { "type": "S7", "cars": 7, "introduced": 2013, "status": "in service" }
+      ],
+      "note": "S Stock's regenerative brakes return about 20% of their energy to the network",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_S_Stock"]
+    },
+    "district": {
+      "fleets": [
+        { "type": "S7", "cars": 7, "introduced": 2013, "status": "in service" }
+      ],
+      "depots": ["Ealing Common", "Upminster"],
+      "note": "Part of the S Stock order, at about £1.5bn Britain's biggest single train order",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_S_Stock"]
+    },
+    "hammersmith": {
+      "fleets": [
+        { "type": "S7", "cars": 7, "introduced": 2012, "status": "in service" }
+      ],
+      "note": "First line to get the S7 Stock, on 6 July 2012",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_S_Stock"]
+    },
+    "metropolitan": {
+      "fleets": [
+        { "type": "S8", "cars": 8, "introduced": 2010, "status": "in service" }
+      ],
+      "depots": ["Neasden"],
+      "note": "The S8s were the first air-conditioned trains on the Underground, from July 2010",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_S_Stock"]
+    },
+    "jubilee": {
+      "fleets": [
+        { "type": "1996", "cars": 7, "introduced": 1997, "status": "in service" }
+      ],
+      "depots": ["Stratford Market"],
+      "note": "Built as 6-car trains; every train gained a 7th car in 2005",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1996_Stock"]
+    },
+    "northern": {
+      "fleets": [
+        { "type": "1995", "cars": 6, "introduced": 1998, "status": "in service" }
+      ],
+      "depots": ["Golders Green", "Morden", "Highgate", "Edgware"],
+      "note": "Close cousin of the Jubilee's 1996 Stock; both assembled by GEC Alsthom in Birmingham",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1995_Stock"]
+    },
+    "piccadilly": {
+      "fleets": [
+        { "type": "1973", "cars": 6, "introduced": 1975, "status": "in service" },
+        { "type": "2024", "cars": 9, "introduced": null, "status": "testing", "expected": "Dec 2026–Jun 2027" }
+      ],
+      "depots": ["Cockfosters", "Northfields"],
+      "note": "New air-conditioned Siemens trains due Dec 2026–mid 2027; 1973 Stock to go by 2030",
+      "uncertain": "TfL's window for the first 2024 Stock passenger service is Dec 2026–Jun 2027; the press expects the first half of 2027. Not carrying passengers as of the last report found.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/London_Underground_1973_Stock",
+        "https://en.wikipedia.org/wiki/London_Underground_2024_Stock",
+        "https://www.ianvisits.co.uk/articles/piccadilly-lines-new-3-4bn-trains-hit-another-delay-as-testing-slips-87904/"
+      ]
+    },
+    "victoria": {
+      "fleets": [
+        { "type": "2009", "cars": 8, "introduced": 2009, "status": "in service" }
+      ],
+      "depots": ["Northumberland Park"],
+      "note": "40 mm wider than the 1967 Stock it replaced, using the line's bigger loading gauge",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_2009_Stock"]
+    },
+    "waterloo": {
+      "fleets": [
+        { "type": "1992", "cars": 4, "introduced": 1993, "status": "in service" }
+      ],
+      "depots": ["Waterloo"],
+      "note": "Not linked to any other line: for its 2006 overhaul each train was craned out at Waterloo",
+      "sources": ["https://en.wikipedia.org/wiki/London_Underground_1992_Stock"]
+    },
+    "elizabeth": {
+      "fleets": [
+        { "type": "345", "cars": 9, "introduced": 2017, "status": "in service" }
+      ],
+      "depots": ["Old Oak Common", "Ilford"],
+      "note": "Each 9-car train is over 200 m long and carries up to 1,500 people",
+      "uncertain": "Introduced 2017 on the Shenfield branch, then run as TfL Rail; Elizabeth line from May 2022. 70 built, then 10 more ordered: the first of those carried passengers from 28 Aug 2026.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/British_Rail_Class_345",
+        "https://railway-news.com/first-new-class-345-trains-enters-elizabeth-line-passenger-service/"
+      ]
+    },
+    "dlr": {
+      "fleets": [
+        { "type": "B23", "cars": 5, "introduced": 2025, "status": "entering service", "formation": "5 walk-through cars" },
+        { "type": "B07", "cars": null, "introduced": 2008, "status": "in service", "formation": "2 or 3 two-section units" },
+        { "type": "B90", "cars": null, "introduced": 1991, "status": "being withdrawn", "formation": "2 or 3 two-section units" }
+      ],
+      "label": "B23, B07 and B90–B2K (retiring)",
+      "depots": ["Beckton", "Poplar"],
+      "note": "No driving cabs; a 5-car B23 is as long as an old 3-unit train",
+      "uncertain": "54 B23s ordered (43 + 11); phased return from 7 Sep 2026, so the mix changes week by week. Sources differ on whether every B2K goes, or only B90/B92. 'B2007' is the Bombardier B07, not the CAF train.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Docklands_Light_Railway_B23_Stock",
+        "https://en.wikipedia.org/wiki/Docklands_Light_Railway",
+        "https://www.britishtramsonline.co.uk/news/?p=64559",
+        "https://www.britishtramsonline.co.uk/news/?p=60674"
+      ]
+    },
+    "liberty": {
+      "fleets": [
+        { "type": "710/1", "cars": 4, "introduced": 2020, "status": "in service" }
+      ],
+      "depots": ["Ilford"],
+      "note": "Shortest Overground line: 3 stations on a single track, Romford to Upminster",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Liberty_line",
+        "https://en.wikipedia.org/wiki/British_Rail_Class_710"
+      ]
+    },
+    "lioness": {
+      "fleets": [
+        { "type": "710/2", "cars": 4, "introduced": 2019, "status": "in service" },
+        { "type": "710/3", "cars": 5, "introduced": null, "status": "in service" }
+      ],
+      "label": "Class 710/2 and 710/3",
+      "depots": ["Willesden"],
+      "note": "Shares tracks with the Bakerloo line between Queen's Park and Harrow & Wealdstone",
+      "uncertain": "Class 378s are also listed for this line, probably as occasional cover; 710/3 start date not verified.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Lioness_line",
+        "https://en.wikipedia.org/wiki/British_Rail_Class_710"
+      ]
+    },
+    "mildmay": {
+      "fleets": [
+        { "type": "378", "cars": 5, "introduced": 2009, "status": "in service" },
+        { "type": "710/3", "cars": 5, "introduced": null, "status": "in service" }
+      ],
+      "label": "Class 378 and 710/3",
+      "depots": ["Willesden"],
+      "note": "Dual-voltage trains swap between 25 kV overhead wires and 750 V third rail en route",
+      "uncertain": "The first Class 378 carried passengers on 29 Jul 2009, reportedly on the North London line (today's Mildmay); 710/3 start date not verified.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Mildmay_line",
+        "https://en.wikipedia.org/wiki/British_Rail_Class_378",
+        "https://en.wikipedia.org/wiki/British_Rail_Class_710"
+      ]
+    },
+    "suffragette": {
+      "fleets": [
+        { "type": "710/2", "cars": 4, "introduced": 2019, "status": "in service" }
+      ],
+      "depots": ["Willesden"],
+      "note": "Electrified in 2018; its 710s replaced 2-car Class 172 diesels in 2019",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Suffragette_line",
+        "https://en.wikipedia.org/wiki/British_Rail_Class_710"
+      ]
+    },
+    "weaver": {
+      "fleets": [
+        { "type": "710/1", "cars": 4, "introduced": 2020, "status": "in service" }
+      ],
+      "depots": ["Ilford"],
+      "note": "Class 710s took over from old Class 317s on the Lea Valley lines in 2020",
+      "sources": [
+        "https://en.wikipedia.org/wiki/British_Rail_Class_710",
+        "https://en.wikipedia.org/wiki/London_Overground"
+      ]
+    },
+    "windrush": {
+      "fleets": [
+        { "type": "378", "cars": 5, "introduced": 2010, "status": "in service" }
+      ],
+      "depots": ["New Cross Gate"],
+      "note": "Runs under the Thames through the Brunels' 1843 Thames Tunnel",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Windrush_line",
+        "https://en.wikipedia.org/wiki/British_Rail_Class_378",
+        "https://en.wikipedia.org/wiki/Thames_Tunnel"
+      ]
+    },
+    "gncr": {
+      "fleets": [
+        { "type": "717", "cars": 6, "introduced": 2019, "status": "in service" }
+      ],
+      "operator": "Great Northern (not TfL)",
+      "depots": ["Hornsey"],
+      "note": "Run by Great Northern; fold-down end doors let passengers out in the deep tunnels",
+      "uncertain": "TfL put forward a business case (Sep 2025) to take over these services, possibly from autumn 2027.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/British_Rail_Class_717",
+        "https://en.wikipedia.org/wiki/London_Overground"
+      ]
+    },
+    "overground": {
+      "see": ["liberty", "lioness", "mildmay", "suffragette", "weaver", "windrush"],
+      "label": "Class 378 and 710",
+      "note": "Split into six named lines in November 2024",
+      "sources": ["https://en.wikipedia.org/wiki/Suffragette_line"]
+    },
+    "eastlondon": {
+      "see": ["windrush"],
+      "note": "Its route is now the Overground's Windrush line"
+    },
+    "tflrail": {
+      "see": ["elizabeth"],
+      "note": "Became the Elizabeth line in May 2022"
+    },
+    "csl": {
+      "see": ["northern"],
+      "note": "Its route is now part of the Northern line's Bank branch"
+    },
+    "ccehr": {
+      "see": ["northern"],
+      "note": "Now part of the Northern line, including its Charing Cross branch"
+    }
+  }
+}
