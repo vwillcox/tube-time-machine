@@ -1,5 +1,7 @@
 **
 !store.py
+!stats.py
+!stats.html
 !server.py
 !manage.py
 !login.html

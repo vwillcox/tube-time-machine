@@ -53,5 +53,11 @@ export function aboutHTML(net, maps) {
   <h3>The archive</h3>
   <table><thead><tr><th>Year</th><th>Map</th><th>By</th><th>Licence</th></tr></thead><tbody>${rows}</tbody></table>
   <p class="note">📍 = lined up on the live map by hand from matching stations. Early maps were not drawn to scale, so expect some wobble.</p>
-  `;
+  ${document.documentElement.hasAttribute('data-demo') ? VISITS : ''}`;
 }
+
+// only on the hosted demo (deploy/), which counts visits for its usage page (js/demo.js, deploy/auth/stats.py)
+const VISITS = `
+  <h3>Visits</h3>
+  <p>Whoever runs this site can see when it is used, for how long, roughly where from (town and country, worked out by Cloudflare from your connection) and on what kind of device. It sets no cookies, keeps no addresses and nothing that says who you are.</p>
+  `;

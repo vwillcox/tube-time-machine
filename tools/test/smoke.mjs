@@ -4,9 +4,10 @@
 //   node tools/test/smoke.mjs                       # desktop and phone, against http://127.0.0.1:8765/
 //   node tools/test/smoke.mjs --only phone --shots DIR --url http://127.0.0.1:8080/
 //
-// For the passworded demo (deploy/) add --login user:password, and --insecure for a self-signed certificate. It then
-// also checks signing in (keeping the #… of the address), the account button and signing out. The demo doesn't ship
-// the recorded samples, so the live-train step is left out.
+// For the hosted demo (deploy/) add --demo, and --insecure for a self-signed certificate. It then also checks that
+// visits are counted for the usage page. The demo doesn't ship the recorded samples, so the live-train step is left
+// out. With --login user:password as well, it checks signing in (keeping the #… of the address), the account button,
+// and that after signing out the app still opens, without the account button.
 // Exit code 1 if anything went wrong. Start the server first: python3 -I tools/serve.py 8765
 import { mkdirSync } from 'node:fs';
 import { launch } from '../cdp.mjs';
@@ -15,6 +16,7 @@ const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); r
 const URL_ = arg('url', 'http://127.0.0.1:8765/');
 const SHOTS = arg('shots', null);
 const LOGIN = arg('login', null);
+const DEMO = Boolean(LOGIN) || process.argv.includes('--demo');
 const ONLY = arg('only', null);
 const FEATURES = 15;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -29,9 +31,12 @@ async function run(name, opts) {
   const b = await launch({ ...opts, quiet: true });
   await b.send('Network.enable');
   const urls = new Map();
-  let tflRequests = 0;
+  let tflRequests = 0, beats = 0;
   b.on('Network.requestWillBeSent', (p) => { urls.set(p.requestId, p.request.url); if (p.request.url.includes('api.tfl.gov.uk')) tflRequests++; });
-  b.on('Network.responseReceived', (p) => { if (p.response.status >= 400) problems.push(`HTTP ${p.response.status} ${p.response.url}`); });
+  b.on('Network.responseReceived', (p) => {
+    if (p.response.status >= 400) problems.push(`HTTP ${p.response.status} ${p.response.url}`);
+    if (p.response.status === 204 && new URL(p.response.url).pathname === '/auth/beat') beats++;
+  });
   b.on('Network.loadingFailed', (p) => {
     // a request the page itself gave up on (a tile no longer wanted) isn't a fault
     if (!p.canceled && p.errorText !== 'net::ERR_ABORTED') problems.push(`failed: ${p.errorText} ${urls.get(p.requestId) || ''}`);
@@ -50,7 +55,7 @@ async function run(name, opts) {
   try {
     if (LOGIN) {
       const [user, ...rest] = LOGIN.split(':');
-      await b.goto(URL_ + '#y=1908');
+      await b.goto(URL_ + 'auth/login#y=1908');
       await b.waitFor(`document.querySelector('form input[name=password]')`, 30000);
       await shot('00-signin');
       await signIn(user, rest.join(':'));
@@ -122,10 +127,14 @@ async function run(name, opts) {
     await step('about', async () => {
       await b.eval(`document.querySelector('#btn-about').click()`);
       await b.waitFor(`document.querySelector('#about[open]')`, 5000);
+      // on the demo it tells visitors that visits are counted
+      const told = await b.eval(`[...document.querySelectorAll('#about-body h3')].some((h) => h.textContent === 'Visits')`);
+      if (told !== DEMO) problems.push(DEMO ? 'about: the note on counting visits is missing' : 'about: the demo’s note on counting visits shows outside the demo');
       await shot('05-about');
       await b.eval(`document.querySelector('#about').close()`);
     });
-    if (!LOGIN) await step('live sample', async () => {
+    if (DEMO && !beats) problems.push('no visit counted for the usage page (POST /auth/beat)');
+    if (!DEMO) await step('live sample', async () => {
       await b.eval(`__tt.live.useSamples('victoria', { speed: 4 })`);
       await b.sleep(5000);
       const n = await b.eval(`(() => { const t = __tt.live.trains; return typeof t === 'function' ? t().length : t?.length ?? 0; })()`);
@@ -135,15 +144,16 @@ async function run(name, opts) {
     if (tflRequests) problems.push(`${tflRequests} request(s) to api.tfl.gov.uk (tests must not poll TfL)`);
     for (const e of await b.eval('window.__errors || []')) problems.push('page error: ' + e);
     if (LOGIN) {
-      // last, as it ends the session: afterwards the app must be out of reach again
+      // last, as it ends the session: afterwards the app still opens (it needs no sign-in), without the account button
       await step('sign out', async () => {
         await b.eval(`(() => { document.querySelector('#btn-account').click(); })()`);
         await b.eval(`document.querySelector('.demo-menu button[type=submit]').click()`);
         await b.waitFor(`location.pathname === '/auth/login' && document.querySelector('.msg')?.textContent.includes('signed out')`, 15000);
         await shot('07-signed-out');
-        // and asking for the app again leads back here
         await b.goto(URL_);
-        await b.waitFor(`location.pathname === '/auth/login'`, 15000);
+        await b.ready(180000);
+        await b.sleep(1500);
+        if (await b.eval(`Boolean(document.querySelector('#btn-account'))`)) throw new Error('account button still there after signing out');
       });
     }
     for (const l of b.logs) {

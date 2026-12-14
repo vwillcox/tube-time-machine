@@ -1,4 +1,4 @@
-# Serves the app, and asks the sign-in service (auth:8000) about every request for it.
+# Serves the app to anyone, and passes /auth/* to the sign-in service (auth:8000): the usage page and its logins.
 # SITE_ADDRESS: a domain name (Caddy gets an HTTPS certificate itself), or :80 behind your own proxy or tunnel.
 {
 	admin off
@@ -25,6 +25,9 @@
 			}
 		}
 	}
+	# the app's "still in use" beats for the usage page (one a visitor every 30 s) would bury everything else
+	@beat path /auth/beat
+	log_skip @beat
 
 	encode {
 		zstd
@@ -49,7 +52,7 @@
 	@https protocol https
 	header @https Strict-Transport-Security "max-age=31536000"
 
-	# open to anyone: the sign-in pages, the icon, and a note to search engines to stay away
+	# the sign-in pages, the icon, and a note to search engines to stay away
 	handle /robots.txt {
 		respond "User-agent: *
 Disallow: /
@@ -69,19 +72,20 @@ Disallow: /
 		}
 	}
 
-	# everything else needs a session
+	# The app itself is open to everyone: no sign-in. Only the usage page (/auth/stats) needs one, an admin login.
+	# To put the whole app behind sign-in again, add this as the first thing inside the route below:
+	#	forward_auth auth:8000 {
+	#		uri /auth/check
+	#		header_up X-Client-IP {client_ip}
+	#		transport http {
+	#			keepalive off
+	#		}
+	#	}
 	handle {
 		route {
-			forward_auth auth:8000 {
-				uri /auth/check
-				header_up X-Client-IP {client_ip}
-				transport http {
-					keepalive off
-				}
-			}
 			root * /srv
-			# "private": nothing between here and the visitor may keep a copy for someone else. "no-cache": the
-			# browser asks again each time (an unchanged file costs a short "304"), so signing out means signed out.
+			# "private" and "no-cache": nothing in between keeps a copy, and the browser asks again each time (an
+			# unchanged file costs a short "304"), so a new version reaches everyone at once.
 			# "no-transform": a CDN in front (Cloudflare's Rocket Loader, analytics beacon) must not rewrite the files
 			header Cache-Control "private, no-cache, no-transform"
 			@glb path *.glb

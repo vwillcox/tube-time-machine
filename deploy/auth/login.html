@@ -30,6 +30,7 @@ main { position: relative; z-index: 1; width: 100%; max-width: 380px; background
 h1 { font: 800 25px/1.1 "Fraunces", Georgia, serif; margin: 0; }
 .sub { margin: 2px 0 0; color: var(--ink-3); font-size: 13px; }
 .lead { color: var(--ink-2); margin: 14px 0 4px; font-size: 14px; }
+.lead a { color: var(--accent-2); font-weight: 600; }
 .msg { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(18, 59, 140, 0.1); font-size: 13.5px; }
 .msg.error { background: rgba(200, 16, 46, 0.12); color: var(--ink); border-left: 3px solid var(--accent); }
 label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 5px; }
@@ -62,7 +63,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
       <p class="sub">160 years of London underground</p>
     </div>
   </div>
-  <p class="lead">This is a private demo. Sign in with the name and password you were given.</p>
+  <p class="lead">For the people who look after this demo. The app itself needs no sign-in: <a href="/">open it here</a>.</p>
   {{message}}
   <form method="post" action="/auth/login?next={{next}}">
     <label for="username">Name</label>
@@ -76,7 +77,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
     <div class="trap" aria-hidden="true"><label for="comment">Leave this empty</label><input id="comment" name="comment" type="text" tabindex="-1" autocomplete="off" value=""></div>
     <button type="submit" class="go">Sign in</button>
   </form>
-  <p class="small">An unofficial, non-commercial fan project, not affiliated with or endorsed by TfL. Signing in sets a cookie so you stay signed in; nothing is used for tracking.</p>
+  <p class="small">An unofficial, non-commercial fan project, not affiliated with or endorsed by TfL. Signing in sets a cookie so you stay signed in; there are no others. Whoever runs this demo can see when you use it, for how long, and roughly where from (town and country, not your address).</p>
 </main>
 <script>
 (function () {

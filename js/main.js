@@ -62,8 +62,9 @@ function toast(msg, ms = 3500) {
 async function boot() {
   // keep map tiles, fonts and terrain on disk between visits (a service worker; never TfL's live data)
   const cache = import('./cache.js').then((m) => { m.initCache(); return m; }).catch(() => null);
-  // on the passworded demo (deploy/), the account button; first, so signing out works whatever else goes wrong
-  if (/(?:^|; )tt_demo=1/.test(document.cookie)) {
+  // on the hosted demo (deploy/ marks the page), visit counting and, when signed in, the account button; first, so
+  // signing out works whatever else goes wrong
+  if (document.documentElement.hasAttribute('data-demo') || /(?:^|; )tt_demo=1/.test(document.cookie)) {
     import('./demo.js').then((m) => m.initDemo()).catch((e) => console.error('Demo account button could not start:', e));
   }
   net = await Network.load('data/network.json');

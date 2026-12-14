@@ -1,11 +1,15 @@
-# The passworded demo
+# The hosted demo
 
-Tube Time Machine behind a sign-in page, on your own server, with Docker. Each person gets their own login, which
-you can end on a date, switch off or remove.
+Tube Time Machine on your own server, with Docker. The app is open to everyone, with no sign-in. Only the usage page
+(**/auth/stats**, linked from nowhere) needs one: an admin login.
 
-Two containers: **web** (Caddy: serves the app, handles HTTPS, and asks about every request) and **auth** (the
-sign-in service in `auth/`, standard-library Python). Only web is reachable from outside. The logins are kept in a
-Docker volume.
+Two containers: **web** (Caddy: serves the app and handles HTTPS) and **auth** (the sign-in service and usage
+counter in `auth/`, standard-library Python). Only web is reachable from outside. The logins and usage figures are
+kept in a Docker volume.
+
+To put the whole app behind sign-in again (each person with their own login, which you can end on a date, switch
+off or remove), put back the `forward_auth` block shown in a comment in `Caddyfile` and rebuild. The rest of this
+page still applies.
 
 ## Set it up
 
@@ -24,15 +28,17 @@ cd tube-demo/deploy
 cp .env.example .env
 nano .env                            # your domain, or the settings for running behind your own proxy
 docker compose up -d --build
-docker compose exec auth tt-user add alice --days 14
+docker compose exec auth tt-user add sam
+docker compose exec auth tt-user admin sam
 ```
 
-The last line prints Alice's password. Send it with the address. It is shown only once.
+The last two lines make your own admin login, for the usage page. The first prints its password, only once.
 
 `.env.example` describes three set-ups: Caddy getting the certificate itself, sitting behind a reverse proxy or
 tunnel you already run, and a try-out on one machine. **Never put it online over plain HTTP:** passwords would
-travel unencrypted. Behind your own proxy or CDN, don't let it cache the demo's files: it would serve them to
-people who haven't signed in.
+travel unencrypted. Behind your own proxy or CDN, don't let it cache the demo's files: a new version would then
+take a while to reach everyone (and with the app behind sign-in again, it would serve them to people who haven't
+signed in).
 
 ### Behind your own proxy
 
@@ -79,6 +85,7 @@ Run these in `tube-demo/deploy`. Changes take effect at once, including on peopl
 | More time | `docker compose exec auth tt-user extend alice --days 7` |
 | Switch off / back on | `docker compose exec auth tt-user disable alice` / `enable alice` |
 | Remove | `docker compose exec auth tt-user remove alice` |
+| Let them open the usage page | `docker compose exec auth tt-user admin alice` (see "Who's using it") |
 
 To choose a password yourself (at least 10 characters), add `-T` after `exec` and `--password-stdin`:
 
@@ -90,7 +97,7 @@ A name can be an email address. A login with an end date works until the end of 
 
 ### A public login
 
-To keep out only bots, publish one login (in a README, on a poster) and mark it public:
+Only of use with the whole app behind sign-in. To keep out only bots, publish one login (in a README, on a poster) and mark it public:
 
 ```sh
 echo demo | docker compose exec -T auth tt-user add demo --public --password-stdin
@@ -104,10 +111,45 @@ it the first time it opens after midnight, UK time. Named logins keep theirs. Sw
 Bots that fill in every field of a form are refused by a hidden field on the sign-in page (logged as
 `bot refused`). For more, see "Behind Cloudflare" below.
 
+## Who's using it
+
+A usage page at **/auth/stats** shows who is using the demo right now. For each visit it shows how long the app was
+in use, roughly where from, and on what device. It updates itself every 15 seconds. Visitors who haven't signed in
+(everyone, now the app is open) are counted together as **No login**. Nothing links to the page: bookmark
+`https://your.address/auth/stats`, which asks you to sign in first and then takes you there. Only admin logins can
+open it:
+
+```sh
+docker compose exec auth tt-user add sam               # your own login, if you haven't one
+docker compose exec auth tt-user admin sam              # may open /auth/stats (--off to undo)
+```
+
+A public login can never be an admin. To see the page, sign in as that login and go to `https://your.address/auth/stats`.
+
+How it counts, without cookies beyond the sign-in one (the app knows it is the hosted demo because `web.Dockerfile`
+marks its page with `data-demo`):
+
+- **Sign-ins** are noted as they happen.
+- **Visits:** while the app is open, in front and has been used in the last 10 minutes, it tells the sign-in service
+  every 30 seconds how long it has been in use. One opening of the app is one visit; coming back after half an hour
+  away starts another. What ties one visit's reports together is a random number in the page's memory. Nothing is
+  saved in the browser.
+- **Places** come from Cloudflare: the country always, and the region and city only if you switch on **Add visitor
+  location headers** (Cloudflare dashboard → your domain → Rules → Settings → Managed Transforms). Without
+  Cloudflare in front there are no places. They're Cloudflare's guess from the visitor's address, so a phone on
+  mobile data often shows its network's city, not the person's.
+- **What is kept,** in `/data/stats.db` next to the logins: names, times, place, and a rough device such as
+  "iPhone · Safari". Never addresses. Visits older than 90 days are deleted (`STATS_DAYS` in `.env`).
+- The app's About panel ("Visits", shown only on the demo, in `js/about.js`) and the sign-in page tell visitors
+  this is collected. Keep those sentences if you change them.
+- To delete all the usage data: `docker compose exec auth rm /data/stats.db /data/stats.db-wal /data/stats.db-shm`,
+  then `docker compose restart auth`.
+
 ## What visitors get
 
-- A sign-in page; they stay signed in for 7 days (`SESSION_DAYS` in `.env`).
-- An account button in the app: who they are, when their access ends, and **Sign out**.
+- The app, straight away, with no sign-in and no account button.
+- Someone who signs in (you, for the usage page) stays signed in for 7 days (`SESSION_DAYS` in `.env`) and gets an
+  account button in the app: who they are, when their access ends, and **Sign out**.
 - Five wrong passwords lock that name, from that address, for 15 minutes. Twenty from one address lock the address.
   Fifty for one name, from anywhere, lock that name. (An IPv6 "address" here means its /64 network.)
 
@@ -150,7 +192,8 @@ Your `.env` and the logins are left as they are.
 - **Sign everyone out:** `docker compose exec auth rm /data/secret.key && docker compose restart auth`
 - **Check the sign-in service** on this machine before packaging: `cd deploy/auth && python3 -m unittest test_auth`
 - **Check the whole demo** in a headless browser, from the project folder:
-  `node tools/test/smoke.mjs --url https://your.address/ --login name:password`
+  `node tools/test/smoke.mjs --url https://your.address/ --demo`, and add `--login name:password` to check signing
+  in and out as well (not through a Cloudflare challenge on `/auth/login`)
 
 ## Before you invite people
 

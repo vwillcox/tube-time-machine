@@ -1,6 +1,7 @@
-// Only on the passworded demo (deploy/): an account button saying who is signed in and until when, with "Sign out",
-// and a notice if the session ends while the app is open. main.js loads this only when the sign-in service has set
-// its marker cookie, so nothing here runs (or is requested) anywhere else.
+// Only on the hosted demo (deploy/): the beats behind the usage page (see startBeats), for every visitor; and for
+// someone signed in (an admin, say), an account button saying who and until when, with "Sign out", and a notice if
+// the session ends while the app is open. main.js loads this only on the page deploy/web.Dockerfile marks
+// (data-demo) or when the sign-in service has set its marker cookie, so nothing here runs (or is requested) anywhere else.
 
 const CHECK_MS = 5 * 60 * 1000;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -8,6 +9,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let me = null, button = null, menu = null, ended = null, lastCheck = 0;
 
 export function initDemo() {
+  startBeats();
+  if (/(?:^|; )tt_demo=1/.test(document.cookie)) initAccount();
+}
+
+function initAccount() {
   const actions = document.querySelector('.top-actions');
   if (!actions) return;
   const css = document.createElement('link');
@@ -55,6 +61,66 @@ export function initDemo() {
     if (!e.persisted) return;
     try { if ((await fetch('auth/me', { cache: 'no-store', credentials: 'same-origin' })).status === 401) location.reload(); } catch {}
   });
+}
+
+// For the usage page (deploy/auth/stats.py): how long the app is in use. While it is in front and has been touched,
+// clicked or typed in within the last 10 minutes, it adds up the time and says so every half minute, and once more
+// when it goes out of sight. No cookie and nothing saved: the random number that ties one visit's beats together
+// lives only in this page's memory. Back after half an hour or more away, it counts as a new visit.
+const BEAT_MS = 30000, TICK_MS = 5000, IDLE_MS = 10 * 60000, NEW_VISIT_MS = 30 * 60000;
+let visit = '', used = 0, sent = -1, lastTick = 0, lastInput = Date.now(), lastBeat = 0;
+
+function newVisit() {
+  visit = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  used = 0; sent = -1;
+}
+
+const inUse = () => document.visibilityState === 'visible' && Date.now() - lastInput < IDLE_MS;
+
+/** Add the time since the last tally, if the app was in use all that while. */
+function tally(wasInUse) {
+  const now = Date.now();
+  if (wasInUse) used += Math.min(now - lastTick, TICK_MS * 2);       // a laptop that slept doesn't add its sleep
+  lastTick = now;
+}
+
+function beat(leaving = false) {
+  const seconds = Math.round(used / 1000);
+  if (seconds === sent && leaving) return;
+  sent = seconds; lastBeat = Date.now();
+  const body = new URLSearchParams({ v: visit, a: String(seconds) });
+  try {
+    if (leaving && navigator.sendBeacon?.('auth/beat', body)) return;
+    fetch('auth/beat', { method: 'POST', body, credentials: 'same-origin', keepalive: true }).catch(() => {});
+  } catch {}
+}
+
+function resume() {
+  if (Date.now() - lastBeat > NEW_VISIT_MS) newVisit();
+  lastTick = Date.now();
+  beat();
+}
+
+function startBeats() {
+  newVisit();
+  lastTick = Date.now();
+  beat();
+  setInterval(() => {
+    const using = inUse();
+    tally(using);
+    if (using && Date.now() - lastBeat >= BEAT_MS) beat();
+  }, TICK_MS);
+  const touched = () => {
+    const wasIdle = Date.now() - lastInput >= IDLE_MS;
+    lastInput = Date.now();
+    if (wasIdle && document.visibilityState === 'visible') resume();
+  };
+  for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(type, touched, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { tally(Date.now() - lastInput < IDLE_MS); beat(true); }
+    else { lastInput = Date.now(); resume(); }
+  });
+  addEventListener('pagehide', () => { tally(inUse()); beat(true); });
 }
 
 /** Drop the service worker's copies of the demo's own pictures and data (sw.js), which it would otherwise serve
@@ -129,7 +195,8 @@ function sessionEnded() {
   ended.className = 'demo-ended';
   ended.setAttribute('role', 'alert');
   ended.innerHTML = '<span>You’ve been signed out.</span> <button type="button" class="btn small primary">Sign in again</button>';
-  // reloading goes by way of the sign-in page and comes back to the same year and view
-  ended.querySelector('button').addEventListener('click', () => location.reload());
+  // the sign-in page keeps the part after #, so this comes back to the same year and view
+  ended.querySelector('button').addEventListener('click', () =>
+    location.assign(`auth/login?next=${encodeURIComponent(location.pathname)}${location.hash}`));
   document.getElementById('app').appendChild(ended);
 }

@@ -1,8 +1,8 @@
 FROM python:3.13-alpine
 RUN adduser -D -H -u 10001 tt && mkdir /data && chown tt:tt /data && chmod 700 /data
 WORKDIR /app
-COPY store.py server.py manage.py login.html ./
-RUN chmod a+r store.py server.py manage.py login.html && chmod a+rx manage.py && ln -s /app/manage.py /usr/local/bin/tt-user
+COPY store.py stats.py server.py manage.py login.html stats.html ./
+RUN chmod a+r store.py stats.py server.py manage.py login.html stats.html && chmod a+rx manage.py && ln -s /app/manage.py /usr/local/bin/tt-user
 ENV TT_DATA=/data PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER tt
 VOLUME /data

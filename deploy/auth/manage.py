@@ -9,6 +9,7 @@
     tt-user extend bob --days 7       7 more days (or --until DATE, or --forever)
     tt-user disable alice / enable alice
     tt-user remove alice
+    tt-user admin alice               alice may open the usage page, /auth/stats (--off to undo)
 
 Add --password-stdin to `add` or `reset` to choose the password yourself (one line on standard input).
 
@@ -120,6 +121,19 @@ def set_disabled(args, disabled):
     print(f'{name} is {"switched off and signed out" if disabled else "switched on"}.')
 
 
+def cmd_admin(args):
+    name = store.normalise_name(args.name)
+    with store.edit_users() as users:
+        account = existing(users, name)
+        if args.off:
+            account.pop('admin', None)
+        else:
+            if account.get('public'):
+                raise Problem(f'{name} is a public login: anyone who reads its password could see the usage page')
+            account['admin'] = True
+    print(f'{name} {"can no longer" if args.off else "can now"} open the usage page (/auth/stats).')
+
+
 def cmd_remove(args):
     name = store.normalise_name(args.name)
     with store.edit_users() as users:
@@ -138,7 +152,7 @@ def cmd_list(args):
     print(f'{"NAME":{width}}  {"STATE":8}  {"LAST DAY":10}  LAST SIGN-IN (UTC)')
     for name in sorted(users):
         a = users[name]
-        state = store.account_problem(a) or ('public' if a.get('public') else 'active')
+        state = store.account_problem(a) or ('admin' if a.get('admin') else 'public' if a.get('public') else 'active')
         last = seen.get(name, '')[:16].replace('T', ' ') or 'never'
         print(f'{name:{width}}  {state:8}  {a.get("expires") or "-":10}  {last}')
 
@@ -168,6 +182,7 @@ def main(argv=None):
     command('disable', lambda a: set_disabled(a, True))
     command('enable', lambda a: set_disabled(a, False))
     command('remove', cmd_remove)
+    command('admin', cmd_admin).add_argument('--off', action='store_true')
     command('list', cmd_list, takes_name=False)
     args = p.parse_args(argv)
     try:

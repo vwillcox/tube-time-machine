@@ -5,7 +5,7 @@ _tmp = tempfile.TemporaryDirectory()
 os.environ['TT_DATA'] = _tmp.name
 os.environ['TT_COOKIE_SECURE'] = 'auto'
 
-import manage, server, store  # noqa: E402  (they read the environment as they load)
+import manage, server, stats, store  # noqa: E402  (they read the environment as they load)
 
 
 def run(*argv, stdin=None):
@@ -35,6 +35,8 @@ class Base(unittest.TestCase):
         cls.httpd.server_close()
 
     def setUp(self):
+        stats.close()
+        stats._pruned = 0
         for f in os.listdir(_tmp.name):
             os.unlink(os.path.join(_tmp.name, f))
         server.LIMITER.tries.clear()
@@ -403,8 +405,169 @@ class Commands(Base):
     def test_files_are_private(self):
         self.add()
         self.sign_in()
-        for f in ('users.json', 'secret.key', 'signins.log'):
+        for f in ('users.json', 'secret.key', 'signins.log', 'stats.db'):
             self.assertEqual(os.stat(os.path.join(_tmp.name, f)).st_mode & 0o077, 0, f)
+
+    def test_a_usage_file_made_by_something_else_is_made_private(self):
+        stats.close()
+        path = os.path.join(_tmp.name, 'stats.db')
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT, 0o644))
+        os.chmod(path, 0o644)
+        self.add()
+        self.sign_in()
+        self.assertEqual(os.stat(path).st_mode & 0o077, 0)
+
+    def test_admin(self):
+        self.add()
+        self.add('demo', 'demo', '--public')
+        self.assertEqual(run('admin', 'alice')[0], 0)
+        self.assertTrue(store.load_users()['alice']['admin'])
+        _, out, _ = run('list')
+        self.assertIn('admin', {line.split()[0]: line.split()[1] for line in out.splitlines()[1:]}['alice'])
+        code, _, err = run('admin', 'demo')
+        self.assertEqual(code, 1, 'a public login must never see the usage page')
+        self.assertIn('public', err)
+        self.assertEqual(run('admin', 'alice', '--off')[0], 0)
+        self.assertNotIn('admin', store.load_users()['alice'])
+
+
+IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+VISIT = '0123456789abcdef0123456789abcdef'
+
+
+class Usage(Base):
+    def setUp(self):
+        super().setUp()
+        self.add()
+        self.add('boss', 'the boss password')
+        run('admin', 'boss')
+        self.alice = self.cookie(self.sign_in(headers={'CF-IPCountry': 'GB', 'CF-Region': 'England', 'CF-IPCity': 'London'})[0])
+        self.boss = self.cookie(self.sign_in('boss', 'the boss password')[0])
+
+    def beat(self, cookie, visit=VISIT, active=0, **headers):
+        h = {k.replace('_', '-'): v for k, v in headers.items()}
+        if cookie:
+            h['Cookie'] = cookie
+        return self.request('POST', '/auth/beat', {'v': visit, 'a': active}, h)[0]
+
+    def summary(self, cookie=None, query=''):
+        r, body = self.request('GET', '/auth/stats.json' + query, headers={'Cookie': cookie or self.boss})
+        return r, (json.loads(body) if r.status == 200 else body)
+
+    def test_a_beat_makes_a_visit_with_its_place_and_device(self):
+        r = self.beat(self.alice, CF_IPCountry='GB', CF_Region='England', CF_IPCity='London', User_Agent=IPHONE)
+        self.assertEqual(r.status, 204)
+        self.assertEqual(self.beat(self.alice, active=5).status, 204)
+        _, d = self.summary()
+        self.assertEqual(len(d['online']), 1)
+        v = d['online'][0]
+        self.assertEqual((v['user'], v['where'], v['device']), ('alice', {'country': 'GB', 'region': 'England', 'city': 'London'}, 'iPhone · Safari'))
+        self.assertEqual(v['active'], 5)
+        self.assertEqual((d['totals']['visits'], d['totals']['signins'], d['location_detail']), (1, 2, 'city'))
+        self.assertEqual(d['countries'][0]['country'], 'GB')
+        logins = {l['user']: l for l in d['logins']}
+        self.assertEqual((logins['alice']['visits'], logins['alice']['state'], logins['boss']['state']), (1, 'active', 'admin'))
+        self.assertIsNotNone(logins['alice']['last_signin'])
+        self.assertEqual(d['daily'][-1]['visits'], 1)
+
+    def test_beats_need_this_site_and_sense(self):
+        self.assertEqual(self.beat(self.alice, Sec_Fetch_Site='cross-site').status, 403)
+        self.assertEqual(self.beat(None, Sec_Fetch_Site='cross-site').status, 403)
+        self.assertEqual(self.beat(self.alice, visit='not-a-visit').status, 400)
+        self.assertEqual(self.beat(None, active=-1).status, 400)
+        self.assertEqual(self.summary()[1]['totals']['visits'], 0)
+
+    def test_a_visitor_who_has_not_signed_in_is_counted(self):
+        self.assertEqual(self.beat(None, CF_IPCountry='FR', User_Agent=IPHONE).status, 204)
+        self.assertEqual(self.beat(None, active=5).status, 204)
+        _, d = self.summary()
+        v = d['online'][0]
+        self.assertEqual((v['user'], v['where']['country'], v['active']), (stats.NO_LOGIN, 'FR', 5))
+        logins = {l['user']: l for l in d['logins']}
+        self.assertEqual((logins[stats.NO_LOGIN]['state'], logins[stats.NO_LOGIN]['visits']), ('open', 1))
+        # and a signed-in visitor can't take over a visit started without a login, or the other way round
+        self.assertEqual(self.beat(self.alice, active=8).status, 204)
+        self.assertEqual(self.summary()[1]['online'][0]['active'], 5)
+        self.assertEqual(self.beat(self.alice, visit='a' * 32).status, 204)
+        self.assertEqual(self.beat(None, visit='a' * 32, active=8).status, 204)
+        self.assertEqual({v['user']: v['active'] for v in self.summary()[1]['online']}, {stats.NO_LOGIN: 5, 'alice': 0})
+
+    def test_only_admins_see_the_usage_page(self):
+        r, _ = self.request('GET', '/auth/stats')
+        self.assertEqual((r.status, r.getheader('Location')), (302, '/auth/login?next=%2Fauth%2Fstats'))
+        self.assertEqual(self.request('GET', '/auth/stats', headers={'Cookie': self.alice})[0].status, 403)
+        self.assertEqual(self.request('GET', '/auth/stats.json')[0].status, 401)
+        self.assertEqual(self.summary(self.alice)[0].status, 403)
+        r, body = self.request('GET', '/auth/stats', headers={'Cookie': self.boss})
+        self.assertEqual(r.status, 200)
+        self.assertIn('<h1>Usage</h1>', body)
+        csp = r.getheader('Content-Security-Policy')
+        self.assertIn("connect-src 'self'", csp)
+        self.assertIn("script-src 'sha256-", csp)
+        self.assertNotIn('unsafe-inline', csp.split('script-src')[1].split(';')[0])
+        self.assertEqual(r.getheader('Cache-Control'), 'no-store, no-transform')
+
+    def test_signing_in_can_lead_to_the_usage_page(self):
+        r, _ = self.sign_in('boss', 'the boss password', path='/auth/login?next=%2Fauth%2Fstats')
+        self.assertEqual(r.getheader('Location'), '/auth/stats')
+        self.assertEqual(server.safe_next('/auth/stats/../logout'), '/')
+
+    def test_time_never_goes_past_the_visit_or_backwards(self):
+        t = 1_800_000_000
+        h = {}
+        self.assertTrue(stats.beat('alice', VISIT, 0, h, 'n', now=t))
+        stats.beat('alice', VISIT, 30, h, 'n', now=t + 30)
+        stats.beat('alice', VISIT, 99999, h, 'n', now=t + 60)
+        stats.beat('alice', VISIT, 5, h, 'n', now=t + 90)
+        d = stats.summary('all', now=t + 90)
+        self.assertEqual(d['recent'][0]['active'], 70)
+        self.assertEqual(d['recent'][0]['last'], t + 90)
+
+    def test_nobody_can_add_to_someone_elses_visit(self):
+        t = 1_800_000_000
+        stats.beat('alice', VISIT, 0, {}, 'n', now=t)
+        self.assertFalse(stats.beat('bob', VISIT, 50, {}, 'n', now=t + 60))
+        self.assertEqual(stats.summary('all', now=t + 60)['recent'][0]['active'], 0)
+
+    def test_new_visits_are_limited_for_each_visitor(self):
+        t = 1_800_000_000
+        made = [stats.beat('demo', f'{i:032x}', 0, {}, 'one', now=t) for i in range(stats.NEW_VISITS_PER_HOUR + 1)]
+        self.assertEqual(made.count(True), stats.NEW_VISITS_PER_HOUR)
+        self.assertTrue(stats.beat('demo', 'f' * 32, 0, {}, 'another', now=t))
+        self.assertTrue(stats.beat('demo', 'e' * 32, 0, {}, 'one', now=t + 3600))
+        self.assertTrue(stats.beat('demo', f'{0:032x}', 20, {}, 'one', now=t + 30), 'an existing visit carries on')
+
+    def test_old_visits_are_deleted(self):
+        t = 1_800_000_000
+        stats.beat('alice', 'a' * 32, 0, {}, 'n', now=t - stats.KEEP_SECONDS - 10)
+        stats._pruned = 0
+        stats.beat('alice', 'b' * 32, 0, {}, 'n', now=t)
+        self.assertEqual([v['started'] for v in stats.summary('all', now=t)['recent']], [t])
+
+    def test_days_are_the_viewers(self):
+        t = 1_800_000_000 // 86400 * 86400 + 23 * 3600 + 1800        # 23:30 UTC
+        stats.beat('alice', VISIT, 0, {}, 'n', now=t)
+        utc = stats.summary('today', 0, now=t)
+        self.assertEqual((utc['totals']['visits'], utc['daily'][-1]['visits']), (1, 1))
+        bst = stats.summary('today', 60, now=t)                         # 00:30 the next day in London in summer
+        self.assertEqual((bst['totals']['visits'], bst['daily'][-1]['visits']), (1, 1))
+        self.assertEqual(bst['daily'][-1]['day'], time.strftime('%Y-%m-%d', time.gmtime(t + 3600)))
+        later = stats.summary('today', 60, now=t + 3600 * 24)
+        self.assertEqual((later['totals']['visits'], later['daily'][-2]['visits']), (0, 1))
+
+    def test_place_and_device(self):
+        latin1 = lambda s: s.encode('utf-8').decode('latin-1')      # noqa: E731  (how http.server hands UTF-8 over)
+        self.assertEqual(stats.place({'CF-IPCountry': 'ch', 'CF-IPCity': latin1('Zürich')}), ('CH', None, 'Zürich'))
+        self.assertEqual(stats.place({'CF-IPCountry': 'XX'}), (None, None, None))
+        self.assertEqual(stats.place({'CF-IPCountry': 'T1'})[0], 'T1')
+        self.assertEqual(stats.place({'CF-IPCity': 'São%20Paulo'})[2], 'São Paulo')
+        self.assertEqual(stats.place({'CF-IPCity': 'x\x00y\n'})[2], 'xy')
+        self.assertEqual(stats.device(IPHONE), 'iPhone · Safari')
+        self.assertEqual(stats.device('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+                                      'Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0'), 'Windows · Edge')
+        self.assertEqual(stats.device('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) '
+                                      'Chrome/131.0.0.0 Mobile Safari/537.36'), 'Android phone · Chrome')
+        self.assertEqual(stats.device(None), 'Other')
 
 
 if __name__ == '__main__':

@@ -17,7 +17,7 @@ TOP = 'tube-demo'
 APP = ['index.html', 'sw.js', 'ATTRIBUTION.md', 'css', 'js', 'data', 'img', 'models', 'maps/*.jpg', 'maps/overlay', 'maps/thumbs']
 DEPLOY = ['deploy/README.md', 'deploy/.env.example', 'deploy/mac-cloudflare.env', 'deploy/compose.yaml', 'deploy/Caddyfile', 'deploy/web.Dockerfile',
           'deploy/web.Dockerfile.dockerignore', 'deploy/auth/Dockerfile', 'deploy/auth/.dockerignore', 'deploy/auth/store.py',
-          'deploy/auth/server.py', 'deploy/auth/manage.py', 'deploy/auth/login.html']
+          'deploy/auth/server.py', 'deploy/auth/manage.py', 'deploy/auth/login.html', 'deploy/auth/stats.py', 'deploy/auth/stats.html']
 
 
 def files():

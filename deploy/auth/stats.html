@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Usage · Tube Time Machine</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<style>
+:root {
+  --paper: #f3eee3; --card: #fffcf5; --ink: #1b1d22; --ink-2: #4a4e57; --ink-3: #666b75; --rule: rgba(27, 29, 34, 0.14);
+  --accent: #c8102e; --accent-2: #123b8c; --bar: #2a5bb8; --live: #1d7f45; --tint: rgba(18, 59, 140, 0.07);
+  --shadow: 0 10px 30px rgba(20, 22, 30, 0.10), 0 1px 4px rgba(20, 22, 30, 0.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #14161b; --card: #1a1c22; --ink: #eef0f4; --ink-2: #b9bec8; --ink-3: #969ca7; --rule: rgba(255, 255, 255, 0.13);
+    --accent: #ff4d5e; --accent-2: #7aa5ff; --bar: #5b8def; --live: #4cc47e; --tint: rgba(122, 165, 255, 0.09);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45); color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 14.5px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; padding: 22px 16px 40px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-bottom: 18px; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.brand svg { width: 38px; height: 38px; flex: none; color: var(--accent-2); }
+.brand svg .hands { color: var(--accent); }
+h1 { font: 800 24px/1.1 "Fraunces", Georgia, serif; margin: 0; }
+.sub { margin: 2px 0 0; color: var(--ink-3); font-size: 13px; }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
+.seg button { border: 0; background: transparent; color: var(--ink-2); font: 600 13px "Inter", system-ui, sans-serif; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent-2); color: #fff; }
+@media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #14161b; } }
+.live { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 12.5px; min-width: 150px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); flex: none; }
+.live .dot { animation: pulse 2s ease-in-out infinite; }
+.live.stale .dot { background: var(--accent); animation: none; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live .dot { animation: none; } }
+button:focus-visible, a:focus-visible, summary:focus-visible, rect:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tile { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.tile .k { color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.tile .v { font: 800 28px/1.15 "Fraunces", Georgia, serif; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tile .p { color: var(--ink-3); font-size: 12px; }
+.card { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
+.card h2 { font: 700 17px/1.2 "Fraunces", Georgia, serif; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; }
+.card h2 .n { font: 600 13px "Inter", system-ui, sans-serif; color: var(--ink-3); }
+.grid2 { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+.grid2 .card { margin-bottom: 14px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; gap: 0; } }
+.note { color: var(--ink-3); font-size: 12.5px; margin: 0 0 8px; }
+.hint { background: var(--tint); border-radius: 10px; padding: 9px 12px; font-size: 13px; color: var(--ink-2); margin: 0 0 14px; }
+.hint[hidden] { display: none; }
+.empty { color: var(--ink-3); margin: 4px 0; }
+
+.online { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.online li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 9px 12px; border-radius: 10px; background: var(--tint); }
+.online .who { font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
+.online .meta { color: var(--ink-2); font-size: 13px; }
+.online .dur { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.chart { position: relative; height: 210px; }
+.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart .grid line { stroke: var(--rule); stroke-width: 1; }
+.chart .axis line { stroke: var(--ink-3); stroke-width: 1; }
+.chart text { fill: var(--ink-3); font: 11px "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.chart .bar { fill: var(--bar); }
+.chart .bar.on { filter: brightness(1.15); }
+.chart .hit { fill: transparent; cursor: default; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); border-radius: 9px; padding: 7px 10px; font-size: 12.5px;
+  line-height: 1.45; white-space: nowrap; transform: translate(-50%, -100%); box-shadow: var(--shadow); z-index: 2; }
+.tip b { display: block; font-weight: 700; }
+.tip[hidden] { display: none; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+tr:last-child td { border-bottom: 0; }
+th.r, td.r { text-align: right; white-space: nowrap; }
+td.nw { white-space: nowrap; }
+tr.sub td:first-child { padding-left: 30px; color: var(--ink-2); }
+tr.country td { font-weight: 600; }
+.muted { color: var(--ink-3); }
+.flag { display: inline-block; width: 1.4em; }
+.badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+.badge.expired, .badge.disabled, .badge.removed { color: var(--ink-3); border-style: dashed; }
+.badge.admin { border-color: var(--accent-2); color: var(--accent-2); }
+.now { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--live); }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+details table { margin-top: 6px; font-size: 13px; }
+
+.gone { max-width: 420px; margin: 18vh auto 0; text-align: center; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 24px; }
+.gone a { color: var(--accent-2); font-weight: 600; }
+footer { color: var(--ink-3); font-size: 12.5px; margin-top: 22px; line-height: 1.55; max-width: 820px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="page">
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M6 2H26A4 4 0 0 1 30 6V30H24V18A8 8 0 0 0 8 18V30H2V6A4 4 0 0 1 6 2ZM4.25 18A11.75 11.75 0 0 1 27.75 18H26.25A10.25 10.25 0 0 0 5.75 18Z"/><g class="hands"><path d="M16 20.5V13.2M16 20.5H20.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="20.5" r="2" fill="currentColor"/></g></svg>
+      <div>
+        <h1>Usage</h1>
+        <p class="sub">Tube Time Machine demo</p>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Period">
+      <button type="button" data-period="today" aria-pressed="false">Today</button>
+      <button type="button" data-period="7d" aria-pressed="true">7 days</button>
+      <button type="button" data-period="30d" aria-pressed="false">30 days</button>
+      <button type="button" data-period="all" aria-pressed="false" id="all-btn">90 days</button>
+    </div>
+    <span class="live" id="live" role="status"><i class="dot"></i><span id="updated">Loading…</span></span>
+  </header>
+
+  <p class="hint" id="hint" hidden></p>
+
+  <section class="tiles" aria-label="Totals">
+    <div class="tile"><div class="k">Using it now</div><div class="v" id="t-online">–</div><div class="p">right now</div></div>
+    <div class="tile"><div class="k">Sign-ins</div><div class="v" id="t-signins">–</div><div class="p" data-period-label></div></div>
+    <div class="tile"><div class="k">Visits</div><div class="v" id="t-visits">–</div><div class="p" data-period-label></div></div>
+    <div class="tile"><div class="k">Logins used</div><div class="v" id="t-logins">–</div><div class="p" data-period-label></div></div>
+    <div class="tile"><div class="k">Time in the app</div><div class="v" id="t-active">–</div><div class="p" data-period-label></div></div>
+    <div class="tile"><div class="k">Typical visit</div><div class="v" id="t-median">–</div><div class="p">middle visit, <span data-period-label></span></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Using it now <span class="n" id="online-n"></span></h2>
+    <div id="online"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Visits per day</h2>
+    <p class="note">The last 30 days. Point at a day for more.</p>
+    <div class="chart" id="chart"><div class="tip" id="tip" hidden></div></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="daily-table"></table></div></details>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Where from</h2>
+      <div class="scroll" id="places"></div>
+    </section>
+    <section class="card">
+      <h2>Devices</h2>
+      <div class="scroll" id="devices"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Logins</h2>
+    <p class="note">Every login, and visits and time <span data-period-label></span>.</p>
+    <div class="scroll" id="logins"></div>
+  </section>
+
+  <section class="card">
+    <h2>Latest visits</h2>
+    <div class="scroll" id="recent"></div>
+  </section>
+
+  <footer id="about">Counted without cookies, apart from the sign-in one. While the app is open, in front and in use, it reports every
+    30 seconds; it stops after 10 minutes without a touch, click or key. A visit is one opening of the app. No addresses are
+    kept: places are Cloudflare’s guess from the address, so a phone on mobile data often shows its network’s city.
+    Times are in your time zone. This page updates itself every 15 seconds.</footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const POLL_MS = 15000;
+  const LABEL = { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', all: 'all kept' };
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (n) => (n || 0).toLocaleString('en-GB');
+
+  let period = LABEL[location.hash.slice(1)] ? location.hash.slice(1) : '7d';
+  let lastOk = 0, timer = 0, busy = false, stopped = false, data = null;
+
+  // ---------------------------------------------------------------- formatting
+  function dur(s) {
+    s = Math.round(s || 0);
+    if (s < 60) return s ? `${s} s` : '0 min';
+    const m = Math.round(s / 60);
+    if (m < 60) return `${m} min`;
+    return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
+  }
+  const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  function when(t) {
+    if (!t) return '';
+    const d = new Date(t * 1000);
+    const days = Math.round((midnight(new Date()) - midnight(d)) / 864e5);
+    return `${days === 0 ? 'Today' : days === 1 ? 'Yesterday' : dayFmt.format(d)} ${timeFmt.format(d)}`;
+  }
+  let regions = null;
+  try { regions = new Intl.DisplayNames(['en-GB'], { type: 'region' }); } catch {}
+  function countryName(cc) {
+    if (!cc) return 'Not known';
+    if (cc === 'T1') return 'Tor network';
+    try { return regions?.of(cc) || cc; } catch { return cc; }
+  }
+  const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '');
+  const area = (w) => [w?.city, w?.region].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+  function where(w) {
+    if (!w || (!w.country && !w.city && !w.region)) return '<span class="muted">Not known</span>';
+    const a = area(w);
+    return `<span class="flag" aria-hidden="true">${flag(w.country)}</span>${esc(a)}${a ? '<span class="muted">, ' : ''}${esc(countryName(w.country))}${a ? '</span>' : ''}`;
+  }
+  const table = (head, rows) => `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+
+  // ---------------------------------------------------------------- fetching
+  async function load() {
+    if (busy || stopped) return;
+    busy = true;
+    clearTimeout(timer);
+    try {
+      const res = await fetch(`stats.json?period=${period}&tz=${-new Date().getTimezoneOffset()}`, { cache: 'no-store', credentials: 'same-origin' });
+      if (res.status === 401) return gone('You’ve been signed out.', true);
+      if (res.status === 403) return gone('This login can’t see the usage page.', false);
+      if (!res.ok) throw new Error(String(res.status));
+      data = await res.json();
+      lastOk = Date.now();
+      render(data);
+    } catch (e) {
+      console.warn('usage page: could not update', e);
+    } finally {
+      busy = false;
+      if (!stopped) {
+        status();
+        if (document.visibilityState === 'visible') timer = setTimeout(load, POLL_MS);
+      }
+    }
+  }
+
+  function status() {
+    const el = $('#updated'), live = $('#live');
+    if (!lastOk) { el.textContent = 'Loading…'; return; }
+    const ago = Math.round((Date.now() - lastOk) / 1000);
+    const stale = ago > POLL_MS / 1000 * 3;
+    live.classList.toggle('stale', stale);
+    el.textContent = stale ? `Not updated since ${timeFmt.format(new Date(lastOk))}, trying again`
+      : ago < 5 ? 'Live · updated just now' : `Live · updated ${ago} s ago`;
+  }
+
+  function gone(message, signIn) {
+    stopped = true;
+    clearTimeout(timer);
+    document.getElementById('page').innerHTML = `<div class="gone"><p>${esc(message)}</p>${signIn
+      ? '<p><a href="/auth/login?next=%2Fauth%2Fstats">Sign in again</a></p>' : '<p><a href="/">Back to the app</a></p>'}</div>`;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function render(d) {
+    $('#all-btn').textContent = `${d.keep_days} days`;
+    LABEL.all = `last ${d.keep_days} days`;
+    for (const el of document.querySelectorAll('[data-period-label]')) el.textContent = LABEL[d.period];
+
+    const hint = $('#hint');
+    hint.hidden = d.location_detail === 'city';
+    hint.textContent = d.location_detail === 'country'
+      ? 'Only countries so far. To see regions and cities too, switch on “Add visitor location headers” in Cloudflare (Rules → Settings → Managed Transforms).'
+      : 'No places yet. They come from Cloudflare, so visits that don’t come through it have none.';
+
+    $('#t-online').textContent = num(d.online.length);
+    $('#t-signins').textContent = num(d.totals.signins);
+    $('#t-visits').textContent = num(d.totals.visits);
+    $('#t-logins').textContent = num(d.totals.logins);
+    $('#t-active').textContent = dur(d.totals.active);
+    $('#t-median').textContent = d.totals.visits ? dur(d.totals.median_active) : '–';
+
+    $('#online-n').textContent = d.online.length ? `${d.online.length}` : '';
+    $('#online').innerHTML = d.online.length ? `<ul class="online">${d.online.map((v) => `<li>
+        <span class="who"><i class="dot" aria-hidden="true"></i>${esc(v.user)}</span>
+        <span class="meta">${where(v.where)}</span><span class="meta muted">${esc(v.device)}</span>
+        <span class="dur">${dur(v.active)} <span class="muted">since ${timeFmt.format(new Date(v.started * 1000))}</span></span></li>`).join('')}</ul>`
+      : '<p class="empty">Nobody is using it right now.</p>';
+
+    drawChart(d.daily);
+    $('#daily-table').innerHTML = `<thead><tr><th>Day</th><th class="r">Visits</th><th class="r">Logins</th><th class="r">Time</th><th class="r">Sign-ins</th></tr></thead><tbody>${
+      d.daily.slice().reverse().map((x) => `<tr><td class="nw">${esc(dayLabel(x.day))}</td><td class="r">${num(x.visits)}</td><td class="r">${num(x.logins)}</td><td class="r">${esc(dur(x.active))}</td><td class="r">${num(x.signins)}</td></tr>`).join('')}</tbody>`;
+
+    // countries, each with its towns and regions under it when Cloudflare gives them
+    const areas = new Map();
+    for (const p of d.places) if (p.city || p.region) (areas.get(p.country) || areas.set(p.country, []).get(p.country)).push(p);
+    $('#places').innerHTML = d.countries.length ? table(
+      '<th>Place</th><th class="r">Visits</th><th class="r">Logins</th><th class="r">Time</th>',
+      d.countries.map((c) => {
+        const subs = areas.get(c.country) || [];
+        const known = subs.reduce((n, p) => n + p.visits, 0);
+        const rows = subs.map((p) => `<tr class="sub"><td>${esc(area(p))}</td><td class="r">${num(p.visits)}</td><td class="r">${num(p.logins)}</td><td class="r">${esc(dur(p.active))}</td></tr>`);
+        if (subs.length && known < c.visits) rows.push(`<tr class="sub"><td class="muted">Area not known</td><td class="r">${num(c.visits - known)}</td><td></td><td></td></tr>`);
+        return `<tr class="country"><td><span class="flag" aria-hidden="true">${flag(c.country)}</span>${esc(countryName(c.country))}</td><td class="r">${num(c.visits)}</td><td class="r">${num(c.logins)}</td><td class="r">${esc(dur(c.active))}</td></tr>${rows.join('')}`;
+      }).join('')) : `<p class="empty">No visits ${esc(LABEL[d.period])}.</p>`;
+
+    $('#devices').innerHTML = d.devices.length ? table(
+      '<th>Device</th><th class="r">Visits</th><th class="r">Time</th>',
+      d.devices.map((x) => `<tr><td>${esc(x.device)}</td><td class="r">${num(x.visits)}</td><td class="r">${esc(dur(x.active))}</td></tr>`).join(''))
+      : `<p class="empty">No visits ${esc(LABEL[d.period])}.</p>`;
+
+    const recency = (l) => Math.max(l.last_seen || 0, l.last_signin || 0);
+    const logins = d.logins.slice().sort((a, b) => recency(b) - recency(a) || a.user.localeCompare(b.user));
+    $('#logins').innerHTML = logins.length ? table(
+      '<th>Name</th><th>State</th><th>Last signed in</th><th class="r">Visits</th><th class="r">Time</th><th>Last seen from</th>',
+      logins.map((l) => `<tr><td><b>${esc(l.user)}</b></td><td>${badge(l)}</td>
+        <td class="nw">${l.last_signin ? esc(when(l.last_signin)) : '<span class="muted">Never</span>'}</td>
+        <td class="r">${num(l.visits)}</td><td class="r">${l.visits ? esc(dur(l.active)) : ''}</td>
+        <td>${l.where ? where(l.where) : ''}</td></tr>`).join('')) : '<p class="empty">No logins yet.</p>';
+
+    $('#recent').innerHTML = d.recent.length ? table(
+      '<th>Who</th><th>Started</th><th class="r">Time in the app</th><th>Where</th><th>Device</th>',
+      d.recent.map((v) => `<tr><td><b>${esc(v.user)}</b>${v.online ? ' <span class="now"><i class="dot" aria-hidden="true"></i>now</span>' : ''}</td>
+        <td class="nw">${esc(when(v.started))}</td><td class="r nw">${esc(dur(v.active))}</td><td>${where(v.where)}</td>
+        <td class="muted">${esc(v.device)}</td></tr>`).join('')) : '<p class="empty">No visits yet.</p>';
+  }
+
+  function badge(l) {
+    let text = { open: 'not signed in', active: 'active', public: 'public', admin: 'admin', expired: 'ended', disabled: 'switched off', removed: 'removed' }[l.state] || l.state;
+    if (l.expires && (l.state === 'active' || l.state === 'admin')) {
+      text += ` · until ${new Date(l.expires + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+    }
+    return `<span class="badge ${esc(l.state)}">${esc(text)}</span>`;
+  }
+
+  // the server numbers the viewer's own days as UTC dates
+  const dayLabel = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const shortDay = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  function niceMax(v) {
+    const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, v))));
+    for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p;
+    return 10 * p;
+  }
+
+  function drawChart(days) {
+    const box = $('#chart'), tip = $('#tip');
+    box.querySelector('svg')?.remove();
+    const W = box.clientWidth || 600, H = box.clientHeight || 210;
+    const L = 30, R = 6, T = 10, B = 24, plotH = H - T - B;
+    const top = niceMax(Math.max(...days.map((x) => x.visits)));
+    const step = (W - L - R) / days.length;
+    const bw = Math.max(2, Math.min(24, step - 2));
+    const y = (v) => T + plotH - (v / top) * plotH;
+    const ns = 'http://www.w3.org/2000/svg';
+    let s = '<g class="grid">';
+    const ticks = [0, top / 2, top].filter((t, i, a) => Number.isInteger(t) && a.indexOf(t) === i);
+    for (const t of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${t}</text>`;
+    s += '</g><g class="bars">';
+    days.forEach((x, i) => {
+      if (!x.visits) return;
+      const bx = L + i * step + (step - bw) / 2, by = y(x.visits), h = T + plotH - by, r = Math.min(4, bw / 2, h);
+      s += `<path class="bar" data-i="${i}" d="M${bx} ${T + plotH}V${by + r}A${r} ${r} 0 0 1 ${bx + r} ${by}H${bx + bw - r}A${r} ${r} 0 0 1 ${bx + bw} ${by + r}V${T + plotH}Z"/>`;
+    });
+    s += `</g><g class="axis"><line x1="${L}" x2="${W - R}" y1="${T + plotH}" y2="${T + plotH}"/></g>`;
+    for (let i = days.length - 1; i >= 0; i -= 7) s += `<text x="${L + i * step + step / 2}" y="${H - 6}" text-anchor="middle">${i === days.length - 1 ? 'Today' : shortDay(days[i].day)}</text>`;
+    days.forEach((x, i) => {
+      s += `<rect class="hit" data-i="${i}" x="${L + i * step}" y="${T}" width="${step}" height="${plotH}" tabindex="0" role="img"
+        aria-label="${esc(dayLabel(x.day))}: ${x.visits} visit${x.visits === 1 ? '' : 's'}, ${esc(dur(x.active))} in the app"/>`;
+    });
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('role', 'group');
+    svg.setAttribute('aria-label', 'Visits per day, last 30 days');
+    svg.innerHTML = s;
+    box.insertBefore(svg, tip);
+
+    const show = (e) => {
+      const i = +e.target.dataset.i, x = days[i];
+      svg.querySelectorAll('.bar.on').forEach((b) => b.classList.remove('on'));
+      svg.querySelector(`.bar[data-i="${i}"]`)?.classList.add('on');
+      tip.innerHTML = `<b>${esc(dayLabel(x.day))}</b>${num(x.visits)} visit${x.visits === 1 ? '' : 's'} · ${num(x.logins)} login${x.logins === 1 ? '' : 's'}<br>${esc(dur(x.active))} in the app · ${num(x.signins)} sign-in${x.signins === 1 ? '' : 's'}`;
+      tip.hidden = false;
+      const cx = L + i * step + step / 2, half = tip.offsetWidth / 2;
+      tip.style.left = `${Math.max(half, Math.min(W - half, cx))}px`;
+      tip.style.top = `${Math.min(y(x.visits), T + plotH) - 8}px`;
+    };
+    const hide = () => { tip.hidden = true; svg.querySelectorAll('.bar.on').forEach((b) => b.classList.remove('on')); };
+    svg.querySelectorAll('.hit').forEach((r) => {
+      r.addEventListener('pointerenter', show); r.addEventListener('focus', show);
+      r.addEventListener('pointerleave', hide); r.addEventListener('blur', hide);
+    });
+  }
+
+  // ---------------------------------------------------------------- controls
+  function setPeriod(p) {
+    period = p;
+    for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.dataset.period === p));
+    history.replaceState(null, '', p === '7d' ? location.pathname : `#${p}`);
+    load();
+  }
+  for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => setPeriod(b.dataset.period));
+  for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.dataset.period === period));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+  let width = 0;
+  new ResizeObserver(() => { const w = $('#chart')?.clientWidth; if (data && w && w !== width) { width = w; drawChart(data.daily); } }).observe($('#chart'));
+  setInterval(() => { if (!stopped) status(); }, 5000);
+  load();
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</body>
+</html>

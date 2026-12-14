@@ -1,21 +1,24 @@
 """The sign-in service for the Tube Time Machine demo. Standard library only.
 
-It is never exposed to the internet itself: Caddy (deploy/Caddyfile) asks it about every request for the app
-(GET /auth/check) and passes /auth/* through to it.
+It is never exposed to the internet itself: Caddy (deploy/Caddyfile) passes /auth/* through to it. The app is open to
+everyone; signing in is for the usage page. (/auth/check is there for putting the whole app behind sign-in again.)
 
     GET  /auth/login     the sign-in page
     POST /auth/login     check a name and password, set the session cookie
     POST /auth/logout    end the session
     GET  /auth/me        {"user": ..., "expires": ...} for the app's account button, or 401
     GET  /auth/check     204 if the session is good; otherwise a redirect to the sign-in page, or 401
+    POST /auth/beat      the app saying it is still in use (stats.py), for the usage page; no sign-in needed
+    GET  /auth/stats     the usage page, for admin logins (tt-user admin NAME); /auth/stats.json its numbers
     GET  /auth/health    for Docker
 
-Settings (environment): TT_DATA (/data), TT_PORT (8000), TT_SESSION_DAYS (7), TT_COOKIE_SECURE (auto|true|false).
+Settings (environment): TT_DATA (/data), TT_PORT (8000), TT_SESSION_DAYS (7), TT_COOKIE_SECURE (auto|true|false),
+TT_STATS_DAYS (90).
 """
 import base64, collections, hashlib, html, http.server, ipaddress, json, os, threading, time, urllib.parse
 from pathlib import Path
 
-import store
+import stats, store
 
 HERE = Path(__file__).resolve().parent
 SESSION_SECONDS = int(float(os.environ.get('TT_SESSION_DAYS', '7')) * 86400)
@@ -93,6 +96,8 @@ LIMITER = Limiter()
 
 def safe_next(value):
     """Where to go after signing in: a path on this site and nowhere else."""
+    if value == '/auth/stats':
+        return value
     if not value or len(value) > 512 or not value.startswith('/') or value.startswith('//') or value.startswith('/auth/'):
         return '/'
     if '\\' in value or any(ord(c) < 0x21 or ord(c) > 0x7e for c in value):
@@ -106,6 +111,13 @@ SCRIPT = PAGE.split('<script>', 1)[1].split('</script>', 1)[0]
 PAGE_CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
             f"script-src 'sha256-{base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()}'; "
             "img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+
+# the usage page: fixed HTML whose script fetches /auth/stats.json
+STATS_PAGE = (HERE / 'stats.html').read_bytes()
+STATS_SCRIPT = STATS_PAGE.decode('utf-8').split('<script>', 1)[1].split('</script>', 1)[0]
+STATS_CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+             f"script-src 'sha256-{base64.b64encode(hashlib.sha256(STATS_SCRIPT.encode()).digest()).decode()}'; "
+             "connect-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 
 
 def page(next_path='/', username='', error='', notice=''):
@@ -238,11 +250,45 @@ class Handler(http.server.BaseHTTPRequestHandler):
             name, account = who
             return self.send(200, json.dumps({'user': name, 'expires': account.get('expires'),
                                               'public': bool(account.get('public'))}).encode(), 'application/json')
+        if url.path in ('/auth/stats', '/auth/stats.json'):
+            return self.usage(url.path.endswith('.json'), query)
         if url.path == '/auth/health':
             return self.send(200, b'ok')
         self.send(404, b'Not found')
 
     do_HEAD = do_GET
+
+    def usage(self, as_json, query):
+        who = self.session()
+        if not who:
+            if as_json:
+                return self.send(401, b'{"error":"signed out"}', 'application/json')
+            return self.redirect('/auth/login?next=' + urllib.parse.quote('/auth/stats', safe=''), 302)
+        if not who[1].get('admin') or who[1].get('public'):
+            if as_json:
+                return self.send(403, b'{"error":"not an admin login"}', 'application/json')
+            return self.send(403, 'This login can’t see the usage page.'.encode())
+        if not as_json:
+            return self.send(200, STATS_PAGE, 'text/html; charset=utf-8', (('Content-Security-Policy', STATS_CSP),))
+        try:
+            tz = int(query.get('tz', ['0'])[0])
+        except ValueError:
+            tz = 0
+        body = json.dumps(stats.summary(query.get('period', ['7d'])[0], tz), separators=(',', ':'))
+        self.send(200, body.encode(), 'application/json')
+
+    def beat(self, form):
+        # the app is open to everyone (deploy/Caddyfile): a visitor who hasn't signed in is counted as stats.NO_LOGIN
+        who = self.session()
+        visit = form.get('v', '')
+        try:
+            active = int(form.get('a', ''))
+        except ValueError:
+            active = -1
+        if not stats.VISIT_RE.fullmatch(visit) or not 0 <= active <= 10 ** 7:
+            return self.send(400, b'Not understood')
+        stats.beat(who[0] if who else stats.NO_LOGIN, visit, active, self.headers, network_of(self.client()))
+        self.send(204)
 
     def check(self):
         if self.session():
@@ -257,13 +303,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urllib.parse.urlsplit(self.path)
-        if url.path not in ('/auth/login', '/auth/logout'):
+        if url.path not in ('/auth/login', '/auth/logout', '/auth/beat'):
             return self.send(404, b'Not found')
         form = self.form()
         if form is None:
             return self.send(413, b'Too much sent')
         if not self.same_origin():
             return self.send(403, b'That form was sent from another site')
+        if url.path == '/auth/beat':
+            return self.beat(form)
         if url.path == '/auth/logout':
             return self.redirect('/auth/login?signedout=1', headers=self.cookies('', 0))
         self.login(form, safe_next(urllib.parse.parse_qs(url.query).get('next', ['/'])[0]))
@@ -303,6 +351,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_page(403, next_path=to, username=name, error=why + ' Ask whoever invited you if you’d like more time.')
         token, max_age = store.make_token(name, account, SESSION_SECONDS)
         store.record_signin(name)
+        stats.record_signin(name, self.headers)
         print(f'signed in: {name!r} from {ip}', flush=True)
         self.redirect(to, headers=self.cookies(token, max_age))
 
