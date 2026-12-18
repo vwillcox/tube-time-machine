@@ -691,6 +691,8 @@ class Ride {
     this.speed = hub.store.get('cab-speed', 4);
     if (!SPEEDS.includes(this.speed)) this.speed = 4;
     this.view = 'cab'; this.paused = false; this.closed = false; this.emitted = false;
+    // the real world round the line (js/cab/world.js), or the 3D view's glowing tunnels seen through (X-ray)
+    this.real = hub.store.get('cab-real', true) !== false;
     this.raf = 0; this.reached = 0; this.stats = { frames: [], warmMs: null, firstFrames: [], firstJs: [] };
     this.look = { yaw: 0, pitch: 0, drag: null };
     this._loop = this._loop.bind(this);
@@ -741,11 +743,21 @@ class Ride {
     else D._keepLoad = false;                          // (setArea would have cleared it; same year and lines, nothing to redo)
     if (this.closed) return;
     D._glass(null);                                    // every tunnel solid; the one ridden is left out (_see)
-    this.path = ridePath(D, net, L, year, app.state.groups, this.route);
+    this.path = this.pathX = ridePath(D, net, L, year, app.state.groups, this.route);
     if (!this.path) throw new Error('no track to ride');
     this._see(true);
     this._stops();
     try { this._passes(); } catch (e) { console.warn('cab ride: passing lines', e); this.passB = null; }
+    // the real world along the line: surveyed, the ride laid on the real track, the stations' platforms found (and
+    // where the train stops at them moved to their far ends)
+    try {
+      const { CabWorld } = await import('../cab/world.js');
+      if (this.closed) return;
+      this.world = new CabWorld(this);
+      await this.world.prepare((m) => this._status(m));
+      if (this.closed) { this.world.dispose(); return; }
+      D.world.add(this.world.group);
+    } catch (e) { console.warn('cab ride: no world round the line (X-ray only)', e); this.world?.dispose(); this.world = null; this.real = false; }
     // the stock for the line and year, in full detail: loaded, and its shaders compiled, before the ride starts
     this._status('Bringing the train in…');
     const S = this.S = await import('../stock3d.js');
@@ -778,6 +790,7 @@ class Ride {
     D.scene.fog.near = FOG[0]; D.scene.fog.far = FOG[1];
     this.idx = 0; this.s = this.stopS[0]; this.phase = 'dwell'; this.t = 0; this.dwellT = FIRST_DWELL * this.speed;
     this.dir = null;
+    this._mode(this.real);
     this._place(0);
     if (!nowarm) {
       const t0 = performance.now();
@@ -943,15 +956,53 @@ class Ride {
 
   /** Each leg's run: accelerate, cruise, brake (journey.js's speeds; `stop` is the time lost slowing and starting). */
   _legs() {
-    const st = this.route.stops;
     this.legs = [];
-    for (let i = 0; i < st.length - 1; i++) {
-      const k = this.kind(st[i].si, st[i + 1].si), Lg = Math.max(1, this.stopS[i + 1] - this.stopS[i]);
-      const v = k.v / 3.6, a = v / Math.max(5, k.stop);
-      let t1, tc, vp;
-      if (Lg < (v * v) / a) { vp = Math.sqrt(Lg * a); t1 = vp / a; tc = 0; } else { vp = v; t1 = v / a; tc = (Lg - (v * v) / a) / v; }
-      this.legs.push({ s0: this.stopS[i], L: Lg, a, vp, vmax: v, t1, tc, T: 2 * t1 + tc, dwell: k.dwell });
+    for (let i = 0; i < this.route.stops.length - 1; i++) this.legs.push(this._legAt(i));
+  }
+  _legAt(i) {
+    const st = this.route.stops;
+    const k = this.kind(st[i].si, st[i + 1].si), Lg = Math.max(1, this.stopS[i + 1] - this.stopS[i]);
+    const v = k.v / 3.6, a = v / Math.max(5, k.stop);
+    let t1, tc, vp;
+    if (Lg < (v * v) / a) { vp = Math.sqrt(Lg * a); t1 = vp / a; tc = 0; } else { vp = v; t1 = v / a; tc = (Lg - (v * v) / a) / v; }
+    return { s0: this.stopS[i], L: Lg, a, vp, vmax: v, t1, tc, T: 2 * t1 + tc, dwell: k.dwell };
+  }
+  /** The world found station i's platform (js/cab/world.js): the train stops with its cab near the far end, not at
+   *  the station's middle. Only where the train hasn't yet set off for it (the tiles usually come in well ahead). */
+  _restop(i, S) {
+    if (!this.stopS || !(S.stop > -Infinity)) return;
+    if (this.legs && this.idx != null && (i < this.idx + 1 || (i === this.idx + 1 && this.phase === 'run'))) return;
+    const lo = i > 0 ? this.stopS[i - 1] + 40 : -Infinity, hi = i + 1 < this.stopS.length ? this.pathX.stationS[i + 1] - 40 : Infinity;
+    const s = Math.max(lo, Math.min(hi, S.stop));
+    if (!(s > -Infinity) || Math.abs(s - this.stopS[i]) < 0.5) return;
+    this.stopS[i] = s;
+    if (this.legs) {
+      if (i > 0) this.legs[i - 1] = this._legAt(i - 1);
+      if (i < this.legs.length) this.legs[i] = this._legAt(i);
     }
+    if (i === 0 && this.idx === 0 && this.phase === 'dwell' && !this.reached) this.s = s;
+  }
+
+  /** The real world round the line (on) or the 3D view's tunnels seen through, glowing (X-ray). */
+  _mode(real) {
+    const D = this.D, W = this.world;
+    this.real = !!(real && W);
+    this.path = this.real ? W.path : this.pathX;
+    if (this.fits) Object.assign(this, this.real ? this.fits.real : this.fits.xray);
+    if (!this.real && W && this.ringMesh) this._rings();      // the world's laid more of the line since: ring its tunnels
+    for (const m of [this.ringMesh, this.platMesh, this.bedMesh]) if (m) m.visible = !this.real;
+    // the 3D view's own things (ground, block, tunnels, stations, live trains) are hidden in the real world
+    const keep = new Set([this.group, W?.group].filter(Boolean));
+    if (this.real) {
+      this.hidden ||= new Map();
+      for (const o of D.world.children) if (!keep.has(o) && !this.hidden.has(o)) { this.hidden.set(o, o.visible); o.visible = false; }
+      W.enter();
+    } else {
+      if (this.hidden) { for (const [o, v] of this.hidden) o.visible = v; this.hidden = null; }
+      W?.leave();
+      D.scene.fog.near = FOG[0]; D.scene.fog.far = FOG[1];
+    }
+    this.dir = null;
   }
   _legS(g, t) {
     if (t <= g.t1) return 0.5 * g.a * t * t;
@@ -969,10 +1020,15 @@ class Ride {
     let fit = null;
     try { fit = m && this.T?.fitStock ? this.T.fitStock(m) : null; } catch {}
     const c = fit?.c ?? this.T?.STOCK_C ?? 0.44, drop = fit?.drop ?? (c * h) / 2;
-    this.sc = c * r;                                        // scene m per model m, the same every way
-    this.H = h * this.sc; this.W = w * this.sc;
-    this.railY = -drop * r;                                 // rail top, below the tunnel's axis
-    this.eyeY = this.railY + 0.6 * this.H;                  // a driver's eye
+    // X-ray: the 3D view's scale (scene m per model m), the rail placed in its tunnel; the real world: true size, on
+    // the real rail (js/cab/world.js AXIS_DROP below the path)
+    const sc = c * r;
+    const xray = { sc, H: h * sc, W: w * sc, railY: -drop * r };
+    xray.eyeY = xray.railY + 0.6 * xray.H;                  // a driver's eye
+    const real = { sc: 1, H: h, W: w, railY: -1.2 };
+    real.eyeY = real.railY + 0.62 * h;
+    this.fits = { xray, real };
+    Object.assign(this, this.real && this.world ? real : xray);
   }
   _train() {
     const m = this.model, D = this.D, S = this.S;
@@ -981,10 +1037,13 @@ class Ride {
       const c = src.clone();
       if (Object.hasOwn(src, 'onBeforeCompile')) { c.onBeforeCompile = (sh, rr) => src.onBeforeCompile(sh, rr); c.customProgramCacheKey = () => 'cab-' + src.name; }
       c.clippingPlanes = D.clip;
+      // in the real world the train's lit as where it is: dark in a tunnel but for its own lamps (js/cab/world.js)
+      if (this.world && (c.isMeshStandardMaterial || c.isMeshLambertMaterial || c.isMeshPhongMaterial)) this.world.litTrain(c);
       return c;
     });
     const lay = S.trainLayout(m, m.info?.cars || 6);
-    this.trainLen = lay.reduce((s, c) => s + (c.part === 'cab' ? m.cabLength : m.middleLength), 0) * this.sc;
+    this.trainLenM = lay.reduce((s, c) => s + (c.part === 'cab' ? m.cabLength : m.middleLength), 0);   // model m
+    this.trainLen = this.trainLenM * (this.fits?.xray.sc ?? this.sc);                                     // X-ray's m
     this.cars = lay.slice(0, 3).map((c) => {
       const mesh = new THREE.Mesh(m[c.part].geometry, this.mats);
       mesh.matrixAutoUpdate = false;
@@ -997,10 +1056,14 @@ class Ride {
   /** The tunnel's segment rings, every 6 m inside the tube (not in stations): its shape, and how fast you're going. */
   _rings() {
     if (this.ringMesh) { this.group.remove(this.ringMesh); this.ringMesh.geometry.dispose(); }
-    const P = this.path, R = this.r * 0.93, w = 0.2, seg = 18, every = 6, V = THREE.Vector3;
+    const P = this.pathX, R = this.r * 0.93, w = 0.2, seg = 18, every = 6, V = THREE.Vector3;
     const half = this.platHalf || 60, st = P.stationS;
+    // only where the ride is underground: out in the open there's no tunnel to ring (the world says where, else the
+    // 3D view's own depths)
+    const W = this.world, D = this.D, q = new V();
+    const under = (s) => (W?.laid(s) ? W.envAt(s) === 'tube' || W.envAt(s) === 'box' : (P.at(s, q), D.groundAt(q.x, q.z) - q.y / D.E > 3));
     const at = [];
-    for (let s = every / 2; s < P.len; s += every) if (!st.some((x) => Math.abs(s - x) < half + 4)) at.push(s);
+    for (let s = every / 2; s < P.len; s += every) if (!st.some((x) => Math.abs(s - x) < half + 4) && under(s)) at.push(s);
     const pos = new Float32Array(at.length * seg * 2 * 3), idx = new Uint32Array(at.length * seg * 6);
     const a = new V(), b = new V(), f = new V(), up = new V(), rt = new V(), Y = new V(0, 1, 0), d = new V();
     at.forEach((s, k) => {
@@ -1030,7 +1093,7 @@ class Ride {
   }
   /** The track bed under the train, the whole way: sleepers and rails in a texture that repeats every 2.8 m. */
   _trackBed() {
-    const P = this.path;
+    const P = this.pathX;
     if (!this.tex) {
       const cv = document.createElement('canvas');
       cv.width = 64; cv.height = 256;
@@ -1052,7 +1115,7 @@ class Ride {
   /** Platforms either side at each station on the route, a little longer than the train. */
   _platforms() {
     if (this.platMesh) { this.group.remove(this.platMesh); this.platMesh.geometry.dispose(); }
-    const P = this.path, half = this.platHalf = Math.min(110, Math.max(45, (this.trainLen || 120) / 2 + 6));
+    const P = this.pathX, half = this.platHalf = Math.min(110, Math.max(45, (this.trainLen || 120) / 2 + 6));
     const spans = P.stationS.map((s) => [s - half, s + half]);   // the end stations' too: on past the path, straight
     const w0 = this.W / 2 + 0.12, w1 = w0 + 1.8, top = this.railY + 0.95 * this.sc, low = this.railY - 0.05;
     const col = (h) => new THREE.Color(h);
@@ -1075,7 +1138,7 @@ class Ride {
   /** A strip along the path over the spans [[s0, s1]…], from (lateral a, height ya) to (b, yb) off the axis
    *  (lateral: + is the left). As raw arrays, or (geo) a BufferGeometry with uvs along it. */
   _ribbon(spans, a, b, ya, yb, color, geo) {
-    const P = this.path, pos = [], col = [], uv = [], idx = [];
+    const P = this.pathX, pos = [], col = [], uv = [], idx = [];
     const p = new THREE.Vector3(), q = new THREE.Vector3();
     for (const [s0, s1] of spans) {
       const n = Math.max(2, Math.ceil((s1 - s0) / 3) + 1), base = pos.length / 3;
@@ -1245,6 +1308,15 @@ class Ride {
     D.cam.position.copy(eye).add(wp);
     D.controls.target.copy(eye).addScaledVector(d, 10).add(wp);
     D.cam.lookAt(D.controls.target);
+    // the real world round the train: built ahead, lit for where the cab is (a jump or a still frame builds all in view)
+    if (this.real && this.world) {
+      for (const o of D.world.children) {
+        if (!o.visible || o === this.group || o === this.world.group) continue;
+        if (!this.hidden.has(o)) this.hidden.set(o, true);
+        o.visible = false;                                   // something the 3D view added meanwhile
+      }
+      this.world.update(s, { v: this.v || 0, dt, cam: D.cam, sync: dt === 0, view: this.view });
+    }
   }
 
   // ---------------------------------------------------------------- the screen
@@ -1261,6 +1333,7 @@ class Ride {
         <button type="button" data-act="next" class="cab-b" title="Next station (N)" aria-label="Next station">⏭</button>
         <div class="cab-seg" role="group" aria-label="Speed">${SPEEDS.map((s) => `<button type="button" data-speed="${s}" title="${s}× time (${s})">${s}×</button>`).join('')}</div>
         <button type="button" data-act="view" class="cab-b cab-w" title="Cab view or watch the train (V)"></button>
+        <button type="button" data-act="real" class="cab-b cab-w" title="The real world round the line, or X-ray: the tunnels it passes, seen through (X)"></button>
         <button type="button" data-act="sound" class="cab-b" title="Sound (M)"></button>
         <button type="button" data-act="exit" class="cab-b cab-exit" title="Leave the ride (Esc)" aria-label="Leave the ride">✕</button>
       </div>`;
@@ -1300,7 +1373,7 @@ class Ride {
   _onKey(e) {
     if (this.closed || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest?.('input, textarea, select')) return;
-    const k = e.key, map = { ' ': 'pause', n: 'next', N: 'next', ArrowRight: 'next', Escape: 'exit', v: 'view', V: 'view', m: 'sound', M: 'sound' };
+    const k = e.key, map = { ' ': 'pause', n: 'next', N: 'next', ArrowRight: 'next', Escape: 'exit', v: 'view', V: 'view', m: 'sound', M: 'sound', x: 'real', X: 'real' };
     // Space on "Ride back", "Leave" and "Cancel" presses them (elsewhere it pauses)
     if (k === ' ' && e.target.closest?.('.cab-end, .cab-status')) return;
     if (map[k]) { e.preventDefault(); e.stopPropagation(); this._act(map[k]); }
@@ -1321,6 +1394,11 @@ class Ride {
     if (a === 'pause') { if (this.phase === 'end') return; if (this.paused) this._play(); else this._pause(); }
     else if (a === 'next') this._next();
     else if (a === 'view') { this.view = this.view === 'cab' ? 'watch' : 'cab'; this.dir = null; this._place(0); this.D.drawNow(); this._hudButtons(); }
+    else if (a === 'real') {
+      if (!this.world) return;
+      this._mode(!this.real); this.hub.store.set('cab-real', this.real);
+      this._place(0); this.D.drawNow(); this._hudButtons();
+    }
     else if (a === 'sound') { this._sound(!this.sound); this.hub.store.set('cab-sound', !!this.sound); }
     else if (a === 'again') { const o = { line: this.L, year: this.year, route: this.route, reverse: true }; this.exit({ then: o }); }
     else if (a === 'pick') { this.exit({ pick: true }); }
@@ -1354,6 +1432,10 @@ class Ride {
     $('[data-act="next"]', el).disabled = this.phase === 'end';
     el.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.speed === this.speed)));
     $('[data-act="view"]', el).textContent = this.view === 'cab' ? 'Cab view' : 'Watching the train';
+    const rb = $('[data-act="real"]', el);
+    rb.textContent = this.real ? 'Real world' : 'X-ray';
+    rb.hidden = !this.world;
+    rb.setAttribute('aria-pressed', String(!this.real));
     const snd = $('[data-act="sound"]', el);
     snd.textContent = this.sound ? '🔊' : '🔈';
     snd.setAttribute('aria-label', this.sound ? 'Sound on' : 'Sound off');
@@ -1364,7 +1446,8 @@ class Ride {
     this.hudT = now;
     const D = this.D, e = this._eye, n = this.route.stops.length;
     // standing at a station: its platforms' depth (as on the caption); on the move: the track's
-    const dep = this.phase !== 'run' ? this._info(this.idx).dep ?? 0 : D.groundAt(e.x, e.z) - (e.y - this.eyeY) / D.E;
+    const W = this.real && this.world;
+    const dep = this.phase !== 'run' ? this._info(this.idx).dep ?? 0 : W ? W.groundAt(this.s) - W.railAt(this.s) : D.groundAt(e.x, e.z) - (e.y - this.eyeY) / D.E;
     const where = dep > 3 ? `${Math.round(dep)} m below the street` : dep < -3 ? `${Math.round(-dep)} m above the street` : 'at street level';
     const left = this._timeLeft() / this.speed;
     const html = `<b>${Math.round((this.v || 0) * 3.6)}</b> km/h <i>·</i> ${where} <i>·</i> station ${Math.min(n, this.idx + 1)} of ${n}`
@@ -1461,6 +1544,8 @@ class Ride {
     this.el?.remove();
     $('#app').classList.remove('cab-riding');
     const D = this.D, s = this.saved, app = this.app;
+    if (this.hidden) { for (const [o, v] of this.hidden) o.visible = v; this.hidden = null; }
+    if (this.world) { this.world.dispose(); this.world = null; }   // (gives back the lights, fog and sky too)
     if (D && this.depthTouched) this._see(false);
     if (this.group) {
       D.world.remove(this.group);
