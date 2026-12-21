@@ -177,41 +177,55 @@ export function frameSampler(w, a, b, step = 3.5) {
 }
 
 /** Like world.sweep, for several cross-sections at once (one frame per step for them all): loops [{ profile,
- *  colors?, closed? }], shift(s) → { lat, h }, light(s) → [day, lamps]. One geometry: position, normal, uv (u along
- *  the profile in m, v = s), color (white where a loop has none), light. */
-export function multiSweep(w, { s0, s1, step = 4, loops, shift, light }) {
+ *  colors?, closed? }], shift(s) → { lat, h }, light(s) → [day, lamps], fr (a frameSampler: frames from it, cheaper
+ *  than world.frame), axis (add wc: each vertex's loop's middle, its axis, for widen), width(s) (the profiles' lat
+ *  scaled by it, about lat 0: a switch blade's taper). One geometry: position, normal, uv (u along the profile in m,
+ *  v = s), color (if any loop has colours: white where a loop has none), light[, wc]. */
+export function multiSweep(w, { s0, s1, step = 4, loops, shift, light, fr = null, axis = false, width = null }) {
   const T = w.THREE, segs = Math.max(1, Math.ceil((s1 - s0) / step));
-  const L = loops.map(({ profile, closed = false, colors }) => {
-    const m = profile.length, cols = closed ? m + 1 : m, pn = [], pu = [0];
-    for (let k = 0; k < cols; k++) {
+  // every column of every loop, flat: lat, h, normal (lat, h), u, colour, and its loop's middle
+  const per = loops.reduce((n, x) => n + x.profile.length + (x.closed ? 1 : 0), 0), anyCol = loops.some((x) => x.colors);
+  const PL = new Float64Array(per), PH = new Float64Array(per), NL = new Float64Array(per), NH = new Float64Array(per), PU = new Float64Array(per);
+  const PC = anyCol ? new Float32Array(per * 3).fill(1) : null, CL = new Float64Array(per), CH = new Float64Array(per);
+  let j = 0;
+  const bounds = [];
+  for (const { profile, closed = false, colors } of loops) {
+    const m = profile.length, cols = closed ? m + 1 : m;
+    const cl = profile.reduce((t, p) => t + p[0], 0) / m, ch = profile.reduce((t, p) => t + p[1], 0) / m;
+    bounds.push(cols);
+    let u = 0;
+    for (let k = 0; k < cols; k++, j++) {
       const a = profile[(k - 1 + m) % m], b = profile[k % m], c = profile[(k + 1) % m];
       let tx = 0, ty = 0;
       if (k > 0 || closed) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; tx += (b[0] - a[0]) / l; ty += (b[1] - a[1]) / l; }
       if (k < cols - 1 || closed) { const l = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1; tx += (c[0] - b[0]) / l; ty += (c[1] - b[1]) / l; }
       const l = Math.hypot(tx, ty) || 1;
-      pn.push([ty / l, -tx / l]);
-      if (k) pu.push(pu[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+      if (k) u += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      PL[j] = b[0]; PH[j] = b[1]; NL[j] = ty / l; NH[j] = -tx / l; PU[j] = u; CL[j] = cl; CH[j] = ch;
+      if (colors) { const cc = colors[k % m]; PC[j * 3] = cc[0]; PC[j * 3 + 1] = cc[1]; PC[j * 3 + 2] = cc[2]; }
     }
-    return { profile, m, cols, pn, pu, colors };
-  });
-  const per = L.reduce((n, x) => n + x.cols, 0), nv = (segs + 1) * per;
-  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), lt = new Float32Array(nv * 2);
+  }
+  const nv = (segs + 1) * per;
+  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), lt = new Float32Array(nv * 2);
+  const col = anyCol ? new Float32Array(nv * 3) : null, wc = axis ? new Float32Array(nv * 3) : null;
   const o = { p: new T.Vector3(), f: new T.Vector3(), l: new T.Vector3(), u: new T.Vector3() };
   let q = 0;
   for (let i = 0; i <= segs; i++) {
     const s = s0 + ((s1 - s0) * i) / segs;
-    w.frame(s, o);
-    const sh = shift ? shift(s) : null, Ls = light(s), dl = sh?.lat || 0, dh = sh?.h || 0;
-    for (const x of L) for (let k = 0; k < x.cols; k++, q++) {
-      const [lat, h] = x.profile[k % x.m], la = lat + dl, hh = h + dh, [nl, nh] = x.pn[k];
-      pos[q * 3] = o.p.x + o.l.x * la + o.u.x * hh; pos[q * 3 + 1] = o.p.y + o.l.y * la + o.u.y * hh; pos[q * 3 + 2] = o.p.z + o.l.z * la + o.u.z * hh;
-      nrm[q * 3] = o.l.x * nl + o.u.x * nh; nrm[q * 3 + 1] = o.l.y * nl + o.u.y * nh; nrm[q * 3 + 2] = o.l.z * nl + o.u.z * nh;
-      uv[q * 2] = x.pu[k]; uv[q * 2 + 1] = s;
-      const c = x.colors ? x.colors[k % x.m] : null;
-      col[q * 3] = c ? c[0] : 1; col[q * 3 + 1] = c ? c[1] : 1; col[q * 3 + 2] = c ? c[2] : 1;
-      lt[q * 2] = Ls[0]; lt[q * 2 + 1] = Ls[1];
+    if (fr) fr(s, o); else w.frame(s, o);
+    const sh = shift ? shift(s) : null, Ls = light(s), dl = sh?.lat || 0, dh = sh?.h || 0, wk = width ? width(s) : 1;
+    const px = o.p.x, py = o.p.y, pz = o.p.z, lx = o.l.x, ly = o.l.y, lz = o.l.z, ux = o.u.x, uy = o.u.y, uz = o.u.z, L0 = Ls[0], L1 = Ls[1];
+    for (let k = 0; k < per; k++, q++) {
+      const la = PL[k] * wk + dl, hh = PH[k] + dh, nl = NL[k], nh = NH[k], q3 = q * 3;
+      pos[q3] = px + lx * la + ux * hh; pos[q3 + 1] = py + ly * la + uy * hh; pos[q3 + 2] = pz + lz * la + uz * hh;
+      nrm[q3] = lx * nl + ux * nh; nrm[q3 + 1] = ly * nl + uy * nh; nrm[q3 + 2] = lz * nl + uz * nh;
+      uv[q * 2] = PU[k]; uv[q * 2 + 1] = s;
+      lt[q * 2] = L0; lt[q * 2 + 1] = L1;
+      if (col) { col[q3] = PC[k * 3]; col[q3 + 1] = PC[k * 3 + 1]; col[q3 + 2] = PC[k * 3 + 2]; }
+      if (wc) { const ca = CL[k] * wk + dl, ch = CH[k] + dh; wc[q3] = px + lx * ca + ux * ch; wc[q3 + 1] = py + ly * ca + uy * ch; wc[q3 + 2] = pz + lz * ca + uz * ch; }
     }
   }
+  const L = bounds.map((cols) => ({ cols }));
   const ni = segs * L.reduce((n, x) => n + (x.cols - 1), 0) * 6, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let t = 0;
   for (let i = 0; i < segs; i++) {
@@ -228,10 +242,116 @@ export function multiSweep(w, { s0, s1, step = 4, loops, shift, light }) {
   g.setAttribute('position', new T.BufferAttribute(pos, 3));
   g.setAttribute('normal', new T.BufferAttribute(nrm, 3));
   g.setAttribute('uv', new T.BufferAttribute(uv, 2));
-  g.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (col) g.setAttribute('color', new T.BufferAttribute(col, 3));
   g.setAttribute('light', new T.BufferAttribute(lt, 2));
+  if (wc) g.setAttribute('wc', new T.BufferAttribute(wc, 3));
   g.setIndex(new T.BufferAttribute(idx, 1));
   return g;
+}
+
+/** Small parts (bars, posts, tubes) written straight into flat arrays: no BufferGeometry per part, one geometry at the
+ *  end. Each vertex has a position, normal, light and (when `axis` is set) `wc`, its point on the part's axis, which
+ *  a widening shader (see widen) needs. Points are [x, y, z] arrays in the ride group's frame. */
+export class Parts {
+  constructor(axis = false) { this.p = []; this.n = []; this.l = []; this.c = axis ? [] : null; this.i = []; }
+  get size() { return this.p.length / 3; }
+  _v(q, N, L, C) {
+    this.p.push(q[0], q[1], q[2]); this.n.push(N[0], N[1], N[2]); this.l.push(L[0], L[1]);
+    if (this.c) this.c.push(C[0], C[1], C[2]);
+  }
+  /** A box-section bar from A to B (its axis), half-sizes along the unit vectors U and V (both across the axis). */
+  bar(A, B, U, V, L) {
+    const c = (P, su, sv) => [P[0] + U[0] * su + V[0] * sv, P[1] + U[1] * su + V[1] * sv, P[2] + U[2] * su + V[2] * sv];
+    const a = [c(A, 1, 1), c(A, -1, 1), c(A, -1, -1), c(A, 1, -1)], b = [c(B, 1, 1), c(B, -1, 1), c(B, -1, -1), c(B, 1, -1)];
+    const lu = Math.hypot(...U) || 1, lv = Math.hypot(...V) || 1;
+    const nU = [U[0] / lu, U[1] / lu, U[2] / lu], nV = [V[0] / lv, V[1] / lv, V[2] / lv];
+    const neg = (n) => [-n[0], -n[1], -n[2]];
+    const ax = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], la = Math.hypot(...ax) || 1, nA = [ax[0] / la, ax[1] / la, ax[2] / la];
+    // the sides: (corner k, k+1) faces out along these
+    const side = [nV, neg(nU), neg(nV), nU];
+    for (let k = 0; k < 4; k++) this._quad([a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]], side[k], L, [A, A, B, B]);
+    this._quad([a[0], a[1], a[2], a[3]], neg(nA), L, [A, A, A, A]);
+    this._quad([b[0], b[1], b[2], b[3]], nA, L, [B, B, B, B]);
+  }
+  /** A flat quad q0…q3 (in order round it) facing N. */
+  _quad(q, N, L, C) {
+    const o = this.size;
+    for (let k = 0; k < 4; k++) this._v(q[k], N, L, C[k]);
+    const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], e2 = [q[2][0] - q[0][0], q[2][1] - q[0][1], q[2][2] - q[0][2]];
+    const d = (e1[1] * e2[2] - e1[2] * e2[1]) * N[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * N[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * N[2];
+    if (d >= 0) this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); else this.i.push(o, o + 2, o + 1, o, o + 3, o + 2);
+  }
+  /** A thin square-section line through the points P (centres) with half-size r, its sides along the unit vectors
+   *  l and u at each point (arrays of [x, y, z]); Ls: light per point. */
+  line(P, Ls, l, u, r) {
+    const o = this.size, n = P.length, d = [[1, 1], [-1, 1], [-1, -1], [1, -1]], s2 = Math.SQRT1_2;
+    for (let i = 0; i < n; i++) {
+      for (const [a, b] of d) {
+        const N = [(l[i][0] * a + u[i][0] * b) * s2, (l[i][1] * a + u[i][1] * b) * s2, (l[i][2] * a + u[i][2] * b) * s2];
+        this._v([P[i][0] + N[0] * r / s2, P[i][1] + N[1] * r / s2, P[i][2] + N[2] * r / s2], N, Ls[i], P[i]);
+      }
+    }
+    // corners clockwise seen from behind (looking forward): faces out, as world.sweep
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) {
+      const a = o + i * 4 + k, b = o + i * 4 + ((k + 1) % 4), c = a + 4, e = b + 4;
+      this.i.push(a, b, c, b, e, c);
+    }
+  }
+  /** The geometry (null if empty). */
+  geometry(T) {
+    if (!this.i.length) return null;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3));
+    g.setAttribute('normal', new T.BufferAttribute(new Float32Array(this.n), 3));
+    g.setAttribute('light', new T.BufferAttribute(new Float32Array(this.l), 2));
+    if (this.c) g.setAttribute('wc', new T.BufferAttribute(new Float32Array(this.c), 3));
+    g.setIndex(new T.BufferAttribute(this.size > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
+    return g;
+  }
+}
+
+/** Make a material's thin parts never thinner than about `px` pixels' worth of angle (rad per unit width, half): in
+ *  the vertex shader, each vertex moves out from its `wc` (its point on the part's axis) as the part gets further
+ *  off. Apply before world.lit (which chains onto it). */
+export function widen(m, px = 0.0008, key = 'widen') {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 wc;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec4 cv = modelViewMatrix * vec4(wc, 1.0); vec3 off = transformed - wc; float r = length(off);
+  transformed = wc + off * max(1.0, -cv.z * ${px.toFixed(6)} / max(r, 1e-4)); }`);
+  };
+  m.customProgramCacheKey = () => key + px;
+  return m;
+}
+
+/** Move a chunk's meshes to a local origin o (a Vector3): their vertices (and instances) made relative to it, and
+ *  each mesh's position set to it. The 3D view's world is tens of km across and the GPU works in 32-bit floats: a
+ *  vertex there is only good to a few mm, and as the camera moves the rounding shifts from frame to frame, so
+ *  surfaces a centimetre apart flicker through each other. three.js works out modelView in 64-bit on the CPU, so
+ *  with small vertices and the big offset in mesh.position that goes away. Leaves alone meshes already placed (or
+ *  with matrixAutoUpdate off) and shared geometries. */
+export function rebase(g, o) {
+  const ms = [];
+  g.traverse((m) => { if (m.isMesh && m.matrixAutoUpdate && m.geometry && !m.geometry.userData.shared && !m.position.lengthSq()) ms.push(m); });
+  for (const m of ms) {
+    if (m.isInstancedMesh) {
+      const a = m.instanceMatrix.array;
+      for (let i = 0; i < a.length; i += 16) { a[i + 12] -= o.x; a[i + 13] -= o.y; a[i + 14] -= o.z; }
+      m.instanceMatrix.needsUpdate = true;
+    } else {
+      for (const n of ['position', 'wc']) {
+        const at = m.geometry.attributes[n];
+        if (!at) continue;
+        const a = at.array;
+        for (let i = 0; i < a.length; i += 3) { a[i] -= o.x; a[i + 1] -= o.y; a[i + 2] -= o.z; }
+        at.needsUpdate = true;
+      }
+      m.geometry.boundingSphere = null; m.geometry.boundingBox = null;
+    }
+    m.position.copy(o);
+    if (m.isInstancedMesh) m.computeBoundingSphere();
+  }
 }
 
 /** The world's spans that meet [s0, s1], clipped to it: [{ a, b, env, sp }]. */

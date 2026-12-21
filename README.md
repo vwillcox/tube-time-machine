@@ -32,8 +32,9 @@ opens after midnight, UK time.
   3D, with a train card and a chase camera that follows a train.
 - **Station search**: find a station by its name today or any former name.
 - **Explore** (the launcher of extra features):
-  - Play: Name the stations, Guess the year, Cab ride (ride any line from the front of the train, in any year),
-    Build your own line.
+  - Play: Name the stations, Guess the year, Cab ride (ride any line from the front of the train, in any year:
+    through a real world of tunnels, stations, points and open country built as the train goes, past the ghost
+    stations and closed branches on the way, or in X-ray to see the tunnels through the ground), Build your own line.
   - Explore: Journey through time, Then & now, Story tours, Station of the day, Departure boards, Records & stats,
     Rolling stock gallery (3D models of the trains), Ghost View (films of disused stations).
   - You: Tube passport (stamps and badges for exploring), Postcard from the past, Make a time-lapse.

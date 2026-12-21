@@ -174,7 +174,7 @@ for (const [name, opts] of Object.entries(PROFILES)) {
   if (ONLY && ONLY !== name) continue;
   const r = await run(name, opts);
   console.log(`\n== ${r.name}: ${r.features} features, ${r.problems.length} problem(s), ${r.warnings.length} warning(s)`);
-  for (const p of r.problems) console.log('  ✗ ' + p.split('\n')[0]);
+  for (const p of r.problems) console.log('  ✗ ' + (process.env.SMOKE_FULL ? p.replace(/\n/g, '\n      ') : p.split('\n')[0]));   // SMOKE_FULL=1: the whole message
   for (const w of r.warnings.slice(0, 8)) console.log('  ! ' + w.split('\n')[0]);
   if (r.problems.length) bad = true;
 }

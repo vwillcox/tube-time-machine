@@ -30,6 +30,8 @@
 //   world.envAt(s)              'open' | 'tube' | 'box' | 'bridge';  world.spans: [{ s0, s1, env }] (in order)
 //   world.openAt(s)             daylight 0 (in a tunnel) … 1 (outside); world.railAt(s), world.groundAt(s)
 //   world.stations              [{ i, name, s, stop, s0, s1, side 'L'|'R'|'B', edge, height, kind 'deep'|'sub'|'surface', … }]
+//                               (the ride's stops, then the ghost stations it passes: those have `ghost`, and i −1)
+//   world.ghostTracks           [{ a, b, lat(s), sj, dir }]: closed track off the ride's, from where it left (sj)
 //   world.overs                 [{ s0, s1 }]: short covered bits the real track runs under (bridges over the line)
 //   world.survey                .query(kind, x0, z0, x1, z1), .terrain(x, z)   (kind: tracks roads platforms buildings land water)
 //   world.terrain(x, z)         the ground's height there (the survey's, else the 3D view's)
@@ -47,10 +49,12 @@
 //   world.headlightPower (the headlights' intensity), world.haze (the sky's colour, Color)
 import * as THREE from 'three';
 import { Survey } from './tiles.js';
+import { rebase } from './track-kit.js';
 
 export const AXIS_DROP = 1.2;             // m: the rail top below the ride's path (the 3D view's tunnel axis)
 const KX = Math.cos(51.5 * Math.PI / 180) * 111320, KY = 110540;   // m per degree, as depth3d.js
 const CHUNK = 100;                        // m of the ride per chunk
+export const GHOST_LIT = 0.16;            // a ghost station's lamp light (a live one's is 1)
 const BEHIND = 160;                       // m: chunks kept behind the train
 const AHEAD_OPEN = 1600, AHEAD_TUBE = 520; // m: chunks built ahead out in the open, and in a tunnel
 const MUST = 260;                         // m: chunks this close ahead are built now, whatever it costs
@@ -59,6 +63,12 @@ const LOOK = 1050;                        // m: laying the track looks this far 
 const START_DATA = 2200 + LOOK;           // m of the ride whose tiles come in before it starts
 const START_WAIT = 15000;                 // ms: the longest it waits for them
 const SNAP_W = 11, SNAP_COS = 0.93;       // m, cos: a real track this close and this parallel may be the one ridden
+// a main line's track choice (_lay, _choose), per 3 m: cost per metre from the 3D view's line; not the left of a
+// pair; a platform beside it within `win` m of where it stops (a bonus: just there, where both of a pair often have
+// one, so a longer platform beside the other doesn't outweigh it); a jump across to a track not joined to it
+// (or across to its pair's other track); per metre south of the corridor's north pair (keepNorth)
+// (the Underground's: not the one its own rule picks, nearest its 3D line)
+export const SNAPK = { near: 0.004, left: 0.06, plat: 4, win: 15, cross: 120, pair: 6, north: 0.03, old: 0.08 };
 const GRADE = 0.03;                       // a railway's steepest gradient, near enough (1 in 33)
 const CELL = 24;                          // m: the track and path grids
 export const ENV = ['open', 'tube', 'box', 'bridge'];
@@ -95,6 +105,10 @@ export class CabWorld {
     this.THREE = THREE;
     this.kind = lineKind(this.L);
     this.tubeOSM = this.kind === 'deep' && this.L !== 'elizabeth' && this.L !== 'tflrail';   // its tracks: OSM 'subway'
+    this.wideSnap = this.kind === 'rail' || this.L === 'elizabeth' || this.L === 'tflrail';  // main-line tracks: of four or six
+    // the Elizabeth line's trains run on the Great Western's relief lines and the Great Eastern's electric lines:
+    // on both, the corridor's north pair (its own 3D line's drawn on the main lines in places)
+    this.keepNorth = this.L === 'elizabeth' || this.L === 'tflrail';
     this.tube = tubeSpec(this.L, this.year);
     const P0 = this.P0 = ride.path;                   // the path as the 3D view draws it (left as it is: X-ray view)
     this.n = P0.n;
@@ -188,7 +202,13 @@ export class CabWorld {
     const LA = Math.ceil(LOOK / (this.path.len / Math.max(1, n - 1))), a = Math.max(0, i0 - 220), b = Math.min(n, i1 + LA);
     this._segs();
     const raw = new Float32Array(b - a).fill(NaN), bru = new Int8Array(b - a).fill(-1);
-    const cands = [];
+    // Which real track, every 3 m: first the OSM tracks running alongside there (the candidates), each with how
+    // likely it is to be the one ridden; then the best way through them all (_choose). Staying on a track costs
+    // nothing; moving across to another a lot, so it happens where tracks meet (at points), and only for a reason:
+    // a station's platform beside a track is the best evidence of all (a train stops there), and trains keep
+    // left (the left one of a pair). On a main line (the Elizabeth line, the Overground) its pair can be any of
+    // four or six tracks, well off the 3D view's line; on the Underground it's the one the line's drawn on.
+    const SW = this.wideSnap ? 24 : SNAP_W, samples = [], plats = this.wideSnap ? this._platforms(a, b) : [];
     for (let i = a; i < b; i++) {
       const j = i - a;
       if ((i - a) % 2 && i + 1 < b) continue;                 // every other point (3 m); filled in below
@@ -196,18 +216,19 @@ export class CabWorld {
       let fx = P0[ib * 3] - P0[ia * 3], fz = P0[ib * 3 + 2] - P0[ia * 3 + 2];
       const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
       const lx = fz, lz = -fx;
-      cands.length = 0;
+      const cands = [];
       const seen = new Set();
       // a tube line underground (by the data) isn't on a main line's surface tracks over it: a tube line's own are OSM
       // 'subway' even out in the open. (The data's depth alone can't say: it has open lines below the ground, in
       // cuttings, by 10 m and more.)
       const tubeHere = this.tubeOSM && this.D.groundAt(x, z) - P0[i * 3 + 1] > 4;
-      for (let gx = Math.floor((x - SNAP_W) / CELL); gx <= Math.floor((x + SNAP_W) / CELL); gx++) for (let gz = Math.floor((z - SNAP_W) / CELL); gz <= Math.floor((z + SNAP_W) / CELL); gz++) {
+      for (let gx = Math.floor((x - SW) / CELL); gx <= Math.floor((x + SW) / CELL); gx++) for (let gz = Math.floor((z - SW) / CELL); gz <= Math.floor((z + SW) / CELL); gz++) {
         const l = this.segGrid.get(gx * 100003 + gz);
         if (l) for (const sg of l) {
           if (seen.has(sg)) continue;
           seen.add(sg);
           if (tubeHere && sg[4] !== 1 && !sg[5]) continue;
+          if (this.wideSnap && sg[5] && sg[4] !== 1) continue;   // a main line's not on the Underground's tracks beside it
           const dx = sg[2] - sg[0], dz = sg[3] - sg[1], L2 = dx * dx + dz * dz;
           if (!L2) continue;
           const cos = Math.abs(dx * fx + dz * fz) / Math.sqrt(L2);
@@ -215,13 +236,12 @@ export class CabWorld {
           const t = ((x - sg[0]) * dx + (z - sg[1]) * dz) / L2;
           if (t < -0.02 || t > 1.02) continue;
           const px = sg[0] + dx * t - x, pz = sg[1] + dz * t - z, o = px * lx + pz * lz;
-          if (Math.abs(o) < SNAP_W) cands.push({ o, bru: sg[4] });
+          if (Math.abs(o) < (sg[4] === 1 ? SNAP_W : SW) && !cands.some((c) => Math.abs(c.o - o) < 0.3)) cands.push({ o, bru: sg[4], e: 0 });
         }
       }
       if (!cands.length) continue;
-      // the line's own pair of tracks: the one nearest the 3D view's line (which mostly runs on one of them) and the
-      // one a track's width beside it (or, in tube tunnels, the other bore); trains keep left, so the left one. (Where
-      // more tracks run alongside, as the Met's past Harrow, the line's own stay nearest its line.)
+      // the old way's pick (the left one of the pair nearest the 3D view's line, or in tube tunnels of the two
+      // bores), a little favoured: on the Underground the line's drawn on its own tracks
       const near = cands.reduce((m, c) => (Math.abs(c.o) < Math.abs(m.o) ? c : m));
       let mate = null;
       for (const [lo, hi, far, bores] of [[2.4, 5.4, 6.5, false], [5.4, 24, 13, true]]) {
@@ -232,17 +252,62 @@ export class CabWorld {
         }
         if (mate) break;
       }
-      const pick = mate && mate.o > near.o ? mate : near;
-      raw[j] = pick.o; bru[j] = pick.bru;
+      const old = mate && mate.o > near.o ? mate : near;
+      if (!this.wideSnap) {                                   // the Underground: that, but without flipping to and fro
+        for (const c of cands) c.e = (c === old ? 0 : SNAPK.old) + (i < i0 ? 4 * Math.abs(c.o - this.off[i]) : 0);
+        samples.push({ j, c: cands });
+        continue;
+      }
+      // a main line: each track's cost. Near the 3D view's line (weakly: on the Great Eastern it's drawn on the
+      // main lines, the Elizabeth line's on the electrics beside them); the left one of its pair (its nearest
+      // neighbour's to its right); a platform beside it at a stop
+      const s = this.P0.C[i];
+      // the north pair (keepNorth): the northernmost (−z) track with another a track's width from it (not a lone
+      // branch, loop or freight line beside it; not in a tunnel, where the bores go as they go), and that other;
+      // its left one's ridden (the pair's what says which is whose where four run evenly spaced)
+      let nMax = -Infinity, nTop = null, nLeft = null;
+      if (this.keepNorth) for (const c of cands) if (c.bru !== 1 && -lz * c.o > nMax && cands.some((d) => Math.abs(d.o - c.o) >= 2.4 && Math.abs(d.o - c.o) <= 5.4)) { nMax = -lz * c.o; nTop = c; }
+      if (nTop) {
+        let m = null;
+        for (const d of cands) { const g = Math.abs(d.o - nTop.o); if (g >= 2.4 && g <= 5.4 && (!m || g < Math.abs(m.o - nTop.o))) m = d; }
+        nLeft = m.o > nTop.o ? m : nTop;
+      }
+      for (const c of cands) {
+        let r = Infinity, l = Infinity;
+        for (const d of cands) if (d !== c) { const g = c.o - d.o; if (g >= 1.5) r = Math.min(r, g); else if (g <= -1.5) l = Math.min(l, -g); }
+        let notLeft = Math.min(l, r) <= (c.bru === 1 ? 24 : 8) && l < r;   // its nearest's to its left: a pair's right one
+        if (nTop && c.bru !== 1 && Math.abs(c.o - nTop.o) <= 5.4) notLeft = c !== nLeft;
+        c.e = SNAPK.near * Math.abs(c.o) + (notLeft ? SNAPK.left : 0);
+        if (nTop && c.bru !== 1) c.e += SNAPK.north * Math.max(0, nMax + lz * c.o - 5.5);   // south of the north pair
+        if (plats.length) c.e += this._platBeside(plats, s, x + lx * c.o, z + lz * c.o);
+        if (i < i0) c.e += 4 * Math.abs(c.o - this.off[i]);   // laid already: stay with it
+      }
+      // at a stop's platforms (where a train doesn't change tracks: not to hop across for a platform's patchy edge)
+      samples.push({ j, c: cands, st: plats.some((P) => Math.abs(s - P.s) < 120) });
     }
+    this._choose(samples, raw, bru);
     for (let j = 1; j < raw.length; j += 2) if (isNaN(raw[j]) && j - 1 >= 0) { raw[j] = raw[j - 1]; bru[j] = bru[j - 1]; }
     // gaps: bridged where short and between two known offsets, else eased back to the line
     const off = fillGaps(raw, 100, i0 > 0 ? this.off[i0 - 1] : 0);
-    const med = median(off, 5), sm = boxSmooth(boxSmooth(med, 10), 10);
-    // nothing jumps sideways: at most 1 in 40
-    const step = this.path.len / Math.max(1, n - 1);
-    if (i0 > 0) sm[i0 - a] = clamp(sm[i0 - a], this.off[i0 - 1] - step / 40, this.off[i0 - 1] + step / 40);
-    for (let j = Math.max(1, i0 - a + 1); j < sm.length; j++) sm[j] = clamp(sm[j], sm[j - 1] - step / 40, sm[j - 1] + step / 40);
+    // (less on a main line, whose 3D line has sharp corners at its stations that the real track runs smoothly past)
+    const sw = this.wideSnap ? 5 : 10, med = median(off, 5), sm = boxSmooth(boxSmooth(med, sw), sw);
+    // nothing jumps sideways: across to another track at most 1 in 40, but along one as it bends away from the 3D
+    // view's line (which cuts its corners), as fast as it does: the offset's slope with its jumps taken out
+    const step = this.path.len / Math.max(1, n - 1), lim = step / 40, cont = new Float32Array(off.length);
+    // (a gap's filling isn't a track's bend: where the 3D line crosses the tracks too sharply to see the one ridden,
+    // it would swing the ride across to the next it sees)
+    for (let j = 1; j < off.length; j++) { const d = off[j] - off[j - 1]; cont[j] = cont[j - 1] + (Math.abs(d) <= 1.2 && !isNaN(raw[j]) && !isNaN(raw[j - 1]) ? d : 0); }
+    const cs = boxSmooth(boxSmooth(median(cont, 5), sw), sw), tgt = sm.slice();
+    // its bend's followed while the ride's on (or near) the track; off it (mid-jump), only a bend toward it (a track
+    // the ride's jumped to, bending back the way it came, as one does where the ridden track's joining it at points
+    // the map draws too sharply to see, would take the ride off the other way); well off it, it only closes in
+    const sl = (j) => {
+      if (j < 1) return 0;
+      const e = tgt[j - 1] - (j - 1 === i0 - a - 1 && i0 > 0 ? this.off[i0 - 1] : sm[j - 1]), d = cs[j] - cs[j - 1];
+      return Math.abs(e) < 1.5 || (Math.abs(e) < 6 && d * e > 0) ? d : 0;
+    };
+    if (i0 > 0) sm[i0 - a] = clamp(sm[i0 - a], this.off[i0 - 1] + sl(i0 - a) - lim, this.off[i0 - 1] + sl(i0 - a) + lim);
+    for (let j = Math.max(1, i0 - a + 1); j < sm.length; j++) sm[j] = clamp(sm[j], sm[j - 1] + sl(j) - lim, sm[j - 1] + sl(j) + lim);
     for (let i = i0; i < i1; i++) {
       const o = sm[i - a], ia = Math.max(0, i - 3), ib = Math.min(n - 1, i + 3);
       let fx = P0[ib * 3] - P0[ia * 3], fz = P0[ib * 3 + 2] - P0[ia * 3 + 2];
@@ -347,6 +412,70 @@ export class CabWorld {
     this._stations();
   }
 
+  /** The cheapest way through the candidate tracks (see _lay): per sample, the one ridden, into raw (its offset)
+   *  and bru (tunnel, bridge, open). Costs: each candidate's own (e), plus the move from one sample's to the next's,
+   *  in metres across, and a crossover's worth more when it's further than a track's own wander. */
+  _choose(samples, raw, bru) {
+    const CROSS = SNAPK.cross, back = [];
+    let prev = null, cost = null;
+    for (const smp of samples) {
+      const c = smp.c, m = c.length, nc = new Float64Array(m), bk = new Int32Array(m).fill(-1), k = smp.st ? 4 : 1;
+      for (let q = 0; q < m; q++) {
+        let best = prev ? Infinity : 0, bi = -1;
+        if (prev) for (let p = 0; p < prev.length; p++) {
+          const d = Math.abs(c[q].o - prev[p].o), v = cost[p] + d + (d <= 1.2 ? 0 : k * (d <= 5.6 ? SNAPK.pair : CROSS));
+          if (v < best) { best = v; bi = p; }
+        }
+        nc[q] = best + c[q].e; bk[q] = bi;
+      }
+      back.push(bk); prev = c; cost = nc;
+    }
+    if (!prev) return;
+    let q = 0;
+    for (let k = 1; k < cost.length; k++) if (cost[k] < cost[q]) q = k;
+    for (let t = samples.length - 1; t >= 0 && q >= 0; t--) {
+      const c = samples[t].c[q];
+      raw[samples[t].j] = c.o; bru[samples[t].j] = c.bru;
+      q = back[t][q];
+    }
+  }
+  /** The real platforms round the ride's stops near indices [a, b): [{ s, rings: [{ xz, line, x0, z0, x1, z1 }] }]. */
+  _platforms(a, b) {
+    const sv = this.survey, C = this.P0.C, X = this.P0.X, out = [];
+    if (!sv) return out;
+    for (const st of this.P0.stationS) {
+      if (st < C[a] - 200 || st > C[b - 1] + 200) continue;
+      const i = this._idx(st), x = X[i * 3], z = X[i * 3 + 2], rings = [];
+      for (const f of sv.query('platforms', x - 260, z - 260, x + 260, z + 260)) {
+        let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+        for (let k = 0; k < f.xz.length; k += 2) { x0 = Math.min(x0, f.xz[k]); x1 = Math.max(x1, f.xz[k]); z0 = Math.min(z0, f.xz[k + 1]); z1 = Math.max(z1, f.xz[k + 1]); }
+        rings.push({ xz: f.xz, line: !!f.line, x0: x0 - 3, z0: z0 - 3, x1: x1 + 3, z1: z1 + 3 });
+      }
+      if (rings.length) out.push({ s: st, rings });
+    }
+    return out;
+  }
+  /** A bonus (−SNAPK.plat) if, near a stop (s along the ride), a platform's edge runs 0.6–4 m beside a track at (x, z)
+   *  (the next track over's 5 m and more from it). */
+  _platBeside(plats, s, x, z) {
+    for (const P of plats) {
+      if (Math.abs(s - P.s) > SNAPK.win) continue;
+      for (const r of P.rings) {
+        if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue;
+        const a = r.xz, m = a.length;
+        let d2 = Infinity, inside = false;
+        for (let k = r.line ? 2 : 0, q = r.line ? 0 : m - 2; k < m; q = k, k += 2) {
+          const ax = a[q], az = a[q + 1], bx = a[k], bz = a[k + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+          if (!r.line && (az > z) !== (bz > z) && x < ax + ((z - az) * dx) / dz) inside = !inside;
+          const t = L2 ? clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1) : 0, ex = ax + dx * t - x, ez = az + dz * t - z;
+          d2 = Math.min(d2, ex * ex + ez * ez);
+        }
+        if (!inside && d2 >= 0.36 && d2 <= 16) return -SNAPK.plat;
+      }
+    }
+    return 0;
+  }
+
   /** The real tracks (running lines, not sidings or yards) as segments in a grid, as they come in. */
   _segs() {
     const T = this.survey?.all.tracks || [];
@@ -439,7 +568,8 @@ export class CabWorld {
         }
         if (n < 2 || s1 - s0 < 25) continue;
         // a platform beside the track ridden: its near edge 1–3.4 m from the track's centre
-        const side = lo > 0.6 ? 'L' : hi < -0.6 ? 'R' : null, edge = side === 'L' ? lo : side === 'R' ? -hi : null;
+        // (its nearest corner can be a tapered end's, closer than the edge: but never over the track's middle)
+        const side = lo > 0.3 ? 'L' : hi < -0.3 ? 'R' : null, edge = side === 'L' ? lo : side === 'R' ? -hi : null;
         if (!side || edge > 3.4 || (f.line && edge < 0.9)) continue;
         mine.push({ side, edge: f.line ? edge : edge, s0, s1, layer: f.layer });
       }
@@ -455,7 +585,9 @@ export class CabWorld {
         S.edge = all.map((m) => m.edge).sort((p, q) => p - q)[Math.floor(all.length / 2)];
         S.surveyed = true;
       } else {
-        S.side = 'L'; S.edge = this.kind === 'deep' ? 1.55 : 1.62;
+        // (the Elizabeth line's tunnel stations: platforms between the two tracks, a concourse between, so on the right)
+        S.side = (this.L === 'elizabeth' || this.L === 'tflrail') && (env === 'tube' || env === 'box') ? 'R' : 'L';
+        S.edge = this.kind === 'deep' ? 1.55 : 1.62;
         const len = platLen(this.L, this.kind);
         S.s1 = Math.min(P.len + 150, sMid + len / 2); S.s0 = S.s1 - len;
         S.surveyed = false;
@@ -473,6 +605,58 @@ export class CabWorld {
       this.stations[i] = S;
       ride._restop?.(i, S);
     }
+    this._ghosts();
+  }
+
+  /** The ghosts the ride passes (ride.ghostList, from js/features/cabride.js _ghosts), each once the track's laid
+   *  past it, as the stations are:
+   *  - a ghost station: an entry of its own in this.stations (after the stops'), with `ghost` (its ghostList item):
+   *    platforms of the kind that's there, unlit and walled up (js/cab/station-ghost.js), where the train doesn't stop.
+   *    Not where it would run into a station the ride calls at (the caption still tells of it);
+   *  - closed track: this.ghostTracks [{ g, a, b, lat(s), sj, dir }] (the track builder lays it, rusty and
+   *    overgrown, out in the open where it's clear of ours and of any track still there). Not where trains still
+   *    run on it (g.live), nor in a tunnel: the data has those junctions at stations, out of sight of the cab. */
+  _ghosts() {
+    const list = this.ride.ghostList || [], P = this.path, laid = (s) => !(this._idx(s + 260) >= this.done && this.done < this.n);
+    const stopS = this.P0.stationS || [];
+    for (const g of list) {
+      if (g.kind !== 'station' || g.S !== undefined || !laid(g.s)) continue;
+      // (once the stops either side have their platforms: it's fitted between them)
+      if (stopS.some((x, i) => !this.stations[i] && Math.abs(x - g.s) < 600)) continue;
+      g.S = null;
+      // (old platforms were short: the Piccadilly's 1906 ones about 105 m; shorter here if a stop's platforms are near)
+      const len = Math.min(platLen(this.L, this.kind), 105);
+      let s0 = g.s - len / 2, s1 = g.s + len / 2;
+      for (const S of this.stations) {
+        if (!S || S.ghost) continue;
+        if (S.s1 <= g.s) s0 = Math.max(s0, S.s1 + 12); else if (S.s0 >= g.s) s1 = Math.min(s1, S.s0 - 12); else s1 = s0;
+      }
+      if (s1 - s0 < 50 || s0 < 40 || s1 > P.len - 40) continue;
+      const c = [0, 0, 0, 0];
+      for (let s = s0; s <= s1; s += 5) c[ENV.indexOf(this.envAt(s))]++;
+      const env = c[TUBE] >= c[BOX] && c[TUBE] > c[OPEN] + c[BRIDGE] ? 'tube' : c[BOX] > c[OPEN] + c[BRIDGE] ? 'box' : c[BRIDGE] > c[OPEN] ? 'bridge' : 'open';
+      const kind = env === 'tube' ? 'deep' : env === 'box' ? 'sub' : 'surface';
+      const S = { i: -1, ghost: g, name: g.name, lines: [], s: (s0 + s1) / 2, s0, s1, kind, env, side: 'L', edge: kind === 'deep' ? 1.55 : 1.62,
+        height: kind === 'deep' ? 1.0 : 0.95, surveyed: false };
+      S.stop = S.s1 - 7;
+      this.stations.push(S);
+      g.S = S;
+    }
+    this.ghostTracks ||= this._ghostTracks();
+  }
+  /** The closed track of ride.ghostList's 'track's, as laterals off the ride ([s, lat] from where it left): where the
+   *  data has it leave a few metres off the track, that eased out over 60 m. */
+  _ghostTracks() {
+    return (this.ride.ghostList || []).filter((g) => g.kind === 'track' && !g.live && g.pts?.length > 2).map((g) => {
+      const pts = [...g.pts].sort((p, q) => p[0] - q[0]), sj = g.pts[0][0], l0 = g.pts[0][1];
+      const lat = (s) => {
+        let i = 1;
+        while (i < pts.length - 1 && pts[i][0] < s) i++;
+        const p = pts[i - 1], q = pts[i], t = q[0] > p[0] ? clamp((s - p[0]) / (q[0] - p[0]), 0, 1) : 0;
+        return p[1] + (q[1] - p[1]) * t - l0 * Math.max(0, 1 - Math.abs(s - sj) / 60);
+      };
+      return { g, a: pts[0][0], b: pts[pts.length - 1][0], lat, sj, dir: g.dir };
+    });
   }
 
   // ------------------------------------------------------------------------------------------ what builders use
@@ -563,13 +747,14 @@ export class CabWorld {
   terrain(x, z) { const h = this.survey?.terrain(x, z); return h ?? this.D.groundAt(x, z); }
   mat(key, make) { if (!this.mats.has(key)) this.mats.set(key, make(THREE)); return this.mats.get(key); }
   tex(key, make) { if (!this.texs.has(key)) this.texs.set(key, make(THREE)); return this.texs.get(key); }
-  /** How lit the ride is by a station at s: 1 on a platform, easing off over 25 m past its ends (underground ones). */
+  /** How lit the ride is by a station at s: 1 on a platform, easing off over 25 m past its ends (underground ones).
+   *  A ghost station's few working lamps: GHOST_LIT, gone within a few metres of its ends. */
   litAt(s) {
     let lit = 0;
     for (const S of this.stations) {
       if (!S || S.kind === 'surface') continue;
       const d = s < S.s0 ? S.s0 - s : s > S.s1 ? s - S.s1 : 0;
-      lit = Math.max(lit, clamp(1 - d / 25, 0, 1));
+      lit = Math.max(lit, S.ghost ? GHOST_LIT * clamp(1 - d / 6, 0, 1) : clamp(1 - d / 25, 0, 1));
     }
     return lit;
   }
@@ -628,6 +813,9 @@ export class CabWorld {
       const st = (this.stats ||= {})[b.name] ||= [];
       st.push(+(performance.now() - tb).toFixed(2)); if (st.length > 200) st.shift();
     }
+    // vertices relative to the chunk's middle: tens of km out in 32-bit floats they'd shimmer a few mm as the camera
+    // moves (surfaces a centimetre apart flickering through each other); the track's builder does its own
+    rebase(g, this.place((s0 + s1) / 2, 0, 0));
     g.name = 'chunk ' + k;
     this.group.add(g);
     this.chunks.set(k, c);

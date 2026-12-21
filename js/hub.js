@@ -11,7 +11,7 @@
 //
 // What the hub gives a feature:
 //   hub.app      the app: { net, map2d, state, render, setYear(y), setMode(m), toast(msg, ms), selectStation(i, opts),
-//                stopPlay(), getDepth(), live, future, YEAR_MIN, YEAR_MAX (today), FUTURE_MAX }
+//                stopPlay(), getDepth(), live, future, ghosts (js/ghosts.js), YEAR_MIN, YEAR_MAX (today), FUTURE_MAX }
 //   hub.register(feature)        adds a card to the Explore launcher (groups: 'play', 'explore', 'you')
 //        optional feature.badge: () => bool, true while it has something new (a dot on its card and the Explore
 //        button); call hub.refreshBadges() when that changes

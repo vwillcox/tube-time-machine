@@ -5,6 +5,7 @@
 //     --frac 0,0.5    where along each leg (0 = standing at the stop, 0.97 = arriving at the next)
 //     --only track,tunnel   load just these cab world builders (track, tunnel, station, land)
 //     --view watch    the camera behind the train;  --xray  the X-ray view instead of the real world
+//     --dwell         at frac 0: standing at the stop, part-way through its dwell (the platform screens' doors open)
 //     --phone         a phone-sized screen;  --url http://127.0.0.1:8765/  the app (start tools/serve.py first)
 //     --no-wait       don't wait for all the route's map tiles first (see below)
 //
@@ -18,7 +19,7 @@ const VALUED = new Set(['--frac', '--view', '--url', '--only']);
 const args = process.argv.slice(2), pos = args.filter((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1]));
 const [out, line = 'metropolitan', year = '2026', route = '0', legsArg = '0,3,8'] = pos;
 const flag = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
-if (!out) { console.log('usage: node tools/cab/shot.mjs <outdir> <line> <year> [route] [legs|all] [--frac 0,0.5] [--only …] [--view watch] [--xray] [--phone] [--url …] [--no-wait]'); process.exit(2); }
+if (!out) { console.log('usage: node tools/cab/shot.mjs <outdir> <line> <year> [route] [legs|all] [--frac 0,0.5] [--only …] [--view watch] [--xray] [--dwell] [--phone] [--url …] [--no-wait]'); process.exit(2); }
 const fracs = flag('frac', '0,0.5').split(',').map(Number);
 const phone = args.includes('--phone'), URL_ = flag('url', 'http://127.0.0.1:8765/'), only = flag('only', null);
 mkdirSync(out, { recursive: true });
@@ -48,7 +49,9 @@ const legs = legsArg === 'all' ? [...Array(n - 1).keys()] : legsArg.split(',').m
 for (const i of legs) {
   for (const f of fracs) {
     const info = await b.eval(`(() => { const R = __tt.cab.ride; const a = R.stopS[${i}], z = R.stopS[${i} + 1];
-      R.idx = ${i}; R.phase = 'run'; R.s = a + (z - a) * ${f}; R.v = 15; R.dir = null; R._place(0); R._hud(0, true); R.D.drawNow();
+      R.idx = ${i}; R.phase = 'run'; R.s = a + (z - a) * ${f}; R.v = 15; R.dir = null;
+      if (${args.includes('--dwell')} && ${f} === 0) { R.phase = 'dwell'; R.t = 5; R.dwellT = 30; R.v = 0; }   // standing, doors open
+      R._place(0); R._hud(0, true); R.D.drawNow();
       return { s: Math.round(R.s), env: R.world?.envAt(R.s) }; })()`);
     await b.sleep(400);
     await b.eval(`__tt.cab.ride.D.drawNow(), true`);

@@ -64,6 +64,104 @@ export function brickTex(T) {
   return finish(T, c, { repeat: true });
 }
 
+// ------------------------------------------------------------------------------------------ the Elizabeth line
+// Its tunnel stations: pale grey glass-fibre-reinforced concrete (GFRC) cladding, pale stone floors, sprayed concrete
+// on the track side, and the platform screens' luminous band.
+
+/** GFRC cladding panels: pale warm grey, matt, with a little mica; shallow flutes running round the vault and the
+ *  panels' joints (u round the profile: 1.2 m; v along the ride: 1.5 m, one panel). */
+export function gfrcTex(T) {
+  const W = 256, H = 512, c = canvas(W, H), g = c.getContext('2d'), r = rng(31);
+  g.fillStyle = '#d9d6cf'; g.fillRect(0, 0, W, H);
+  // the flutes: ten across the panel (canvas y is along the ride), each lit on one side
+  const n = 10, p = H / n;
+  for (let k = 0; k < n; k++) {
+    const grd = g.createLinearGradient(0, k * p, 0, (k + 1) * p);
+    grd.addColorStop(0, 'rgba(255,255,255,0.06)'); grd.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+    grd.addColorStop(0.8, 'rgba(70,66,60,0.04)'); grd.addColorStop(1, 'rgba(70,66,60,0.08)');
+    g.fillStyle = grd; g.fillRect(0, k * p, W, p);
+  }
+  for (let k = 0; k < 1800; k++) {
+    const v = r();
+    g.fillStyle = v < 0.5 ? 'rgba(255,255,255,0.35)' : v < 0.85 ? 'rgba(120,114,104,0.18)' : 'rgba(200,190,160,0.4)';
+    g.fillRect(r() * W, r() * H, 1 + r(), 1 + r());
+  }
+  // the joints: dark shadow gaps at the panel's edges
+  g.fillStyle = 'rgba(60,58,54,0.32)'; g.fillRect(0, 0, W, 2); g.fillRect(0, 0, 2, H);
+  g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, 2, W, 2); g.fillRect(2, 0, 2, H);
+  return finish(T, c, { repeat: true });
+}
+
+/** The platforms' floor: large pale grey stone tiles, 0.6 m square (the texture covers 2.4 m: 4 × 4). */
+export function lizFloorTex(T) {
+  const N = 256, c = canvas(N, N), g = c.getContext('2d'), r = rng(37), n = 4, p = N / n;
+  g.fillStyle = '#8e8b85'; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const v = (r() - 0.5) * 10;
+    g.fillStyle = `rgb(${206 + v},${204 + v},${199 + v})`; g.fillRect(i * p + 1, j * p + 1, p - 2, p - 2);
+  }
+  for (let k = 0; k < 2400; k++) {
+    const v = r();
+    g.fillStyle = v < 0.5 ? 'rgba(110,106,100,0.35)' : 'rgba(250,250,246,0.5)';
+    g.fillRect(r() * N, r() * N, 1 + r(), 1 + r());
+  }
+  return finish(T, c, { repeat: true });
+}
+
+/** Sprayed concrete on the track side: a mottled grey with faint ring joints (the texture covers 3 m). */
+export function concTex(T) {
+  const N = 256, c = canvas(N, N), g = c.getContext('2d'), r = rng(41);
+  g.fillStyle = '#9a9790'; g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 90; k++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(60,58,54,0.07)' : 'rgba(230,226,218,0.07)';
+    g.beginPath(); g.arc(r() * N, r() * N, 8 + r() * 30, 0, 7); g.fill();
+  }
+  for (let k = 0; k < 2000; k++) { g.fillStyle = r() < 0.6 ? 'rgba(50,48,44,0.25)' : 'rgba(220,216,208,0.3)'; g.fillRect(r() * N, r() * N, 1.5, 1.5); }
+  g.fillStyle = 'rgba(40,38,35,0.35)'; g.fillRect(0, 0, N, 2);
+  for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(60,40,20,0.10)'; g.fillRect(r() * N, 0, 2 + r() * 5, N * (0.3 + r() * 0.7)); }   // damp streaks
+  return finish(T, c, { repeat: true });
+}
+
+/** The platform screens' luminous band: diffuse panels in 1.5 m modules (u: up the band, 1.05 m; v: along, one
+ *  module), brightest in the middle, with dark joints between them and a thin frame top and bottom. */
+export function bandTex(T) {
+  const W = 128, H = 256, c = canvas(W, H), g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, W, 0);
+  grd.addColorStop(0, '#c9c4bb'); grd.addColorStop(0.3, '#fbf8f2'); grd.addColorStop(0.7, '#fffdf8'); grd.addColorStop(1, '#d4cfc6');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2a2c30'; g.fillRect(0, 0, W, 3); g.fillRect(0, 0, 5, H); g.fillRect(W - 5, 0, 5, H);
+  return finish(T, c, { repeat: true, aniso: 4 });
+}
+
+/** The platform screens' next-train display: white on a black LCD, the minutes in amber, the time below. */
+export function pisTex(T, lines) {
+  const W = 1024, H = 256, c = canvas(W, H), g = c.getContext('2d');
+  g.fillStyle = '#1b1d21'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#040506'; g.fillRect(14, 14, W - 28, H - 28);
+  g.textBaseline = 'middle';
+  lines.forEach((ln, i) => {
+    const y = 58 + i * 70;
+    if (ln.c) { g.fillStyle = '#d8d8d8'; g.textAlign = 'center'; g.font = `bold 46px ${SANS}`; g.fillText(ln.c, W / 2, y); return; }
+    g.font = `bold ${i ? 48 : 58}px ${SANS}`;
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.fillText(ln.l, 40, y, W - 300);
+    g.fillStyle = '#ffb21c'; g.textAlign = 'right'; g.fillText(ln.r, W - 40, y);
+  });
+  return finish(T, c, { aniso: 4 });
+}
+
+/** An Elizabeth line platform's name panel: the name in white on plain dark grey, a thin violet rule under it (no
+ *  ring, no roundel, no line lettering). */
+export function lizNameTex(T, name) {
+  const W = 1024, H = 192, c = canvas(W, H), g = c.getContext('2d');
+  g.fillStyle = '#2d3036'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#6950a1'; g.fillRect(0, H - 22, W, 10);
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let px = 100; g.font = `bold ${px}px ${SANS}`;
+  while (g.measureText(name).width > W - 120 && px > 40) { px -= 4; g.font = `bold ${px}px ${SANS}`; }
+  g.fillText(name, W / 2, H / 2 - 6, W - 100);
+  return finish(T, c);
+}
+
 // ------------------------------------------------------------------------------------------ the decal atlas
 // 2048 × 1024: eight posters (512 × 256 each, 2:1, framed) on the top two rows; then "MIND THE GAP" (transparent
 // background, for alphaTest), a "Way out" sign, a canopy valance (zigzag, transparent below) and a plain white patch.
@@ -76,6 +174,9 @@ export const A = {
   valance: rect(1540, 520, 500, 120),
   white: rect(40, 700, 160, 160),
   bench: rect(260, 700, 160, 160),
+  // the Elizabeth line's platform screens: a door sticker (open arrows) and door numbers 1–12
+  sticker: rect(470, 690, 180, 180),
+  digit: (n) => rect(((n - 1) % 12) * 84 + 4, 900, 76, 76),
 };
 
 const HEAD = ['SEE THE COAST', 'LATE OPENING', 'NEW SEASON', 'THE CITY AT NIGHT', 'FRESH IDEAS', 'GO FURTHER', 'SUMMER SOUNDS', 'TAKE A BREAK'];
@@ -137,6 +238,18 @@ export function atlasTex(T) {
   g.fillStyle = '#2f5a3c'; g.fillRect(1540, 520, 500, 14); g.fillRect(1540, 560, 500, 6);
   g.fillStyle = '#ffffff'; g.fillRect(0, 680, 220, 200);
   g.fillStyle = '#6b4a2e'; g.fillRect(240, 680, 200, 200);
+  // a platform screen door's sticker: a white plate with two dark arrows pointing apart (the doors open)
+  g.fillStyle = '#f2f2ef'; g.fillRect(470, 690, 180, 180);
+  g.fillStyle = '#2c2f35';
+  for (const m of [-1, 1]) { g.beginPath(); g.moveTo(560 + m * 10, 740); g.lineTo(560 + m * 70, 780); g.lineTo(560 + m * 10, 820); g.closePath(); g.fill(); }
+  g.fillRect(556, 735, 8, 90);
+  // door numbers: white on a dark grey square
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold 52px ${SANS}`;
+  for (let n = 1; n <= 12; n++) {
+    const x = (n - 1) * 84 + 4;
+    g.fillStyle = '#26292e'; g.fillRect(x, 900, 76, 76);
+    g.fillStyle = '#ffffff'; g.fillText(String(n), x + 38, 940, 68);
+  }
   return finish(T, c);
 }
 
@@ -150,6 +263,34 @@ export function nameTex(T, name) {
   let px = 112; g.font = `bold ${px}px ${SANS}`;
   while (g.measureText(name).width > W - 110 && px > 40) { px -= 4; g.font = `bold ${px}px ${SANS}`; }
   g.fillText(name, W / 2, H / 2 + 4, W - 100);
+  return finish(T, c);
+}
+
+/** A ghost station's name, as the old stations had theirs: set in the wall tiles (dark letters on cream, in a tiled
+ *  frame), grimy with decades of soot. 1024 × 256, for a panel 4 m by 1 m. */
+export function ghostNameTex(T, name) {
+  const W = 1024, H = 256, c = canvas(W, H), g = c.getContext('2d'), r = rng(hash(name) ^ 0x6057);
+  const t = 32;
+  g.fillStyle = '#6b6457'; g.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += t) for (let y = 0; y < H; y += t) {
+    const edge = x < t * 1 || x >= W - t || y < t || y >= H - t, v = (r() - 0.5) * 18;
+    g.fillStyle = edge ? `rgb(${92 + v},${44 + v / 2},${36 + v / 2})` : `rgb(${226 + v},${216 + v},${190 + v})`;
+    g.fillRect(x + 1.5, y + 1.5, t - 3, t - 3);
+  }
+  const txt = String(name).toUpperCase();
+  let px = 132; g.font = `bold ${px}px ${SANS}`;
+  while (g.measureText(txt).width > W - 120 && px > 44) { px -= 4; g.font = `bold ${px}px ${SANS}`; }
+  g.fillStyle = '#3a1d17'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(txt, W / 2, H / 2 + 6, W - 110);
+  // the grout shows through the letters too (they're tiles), then soot, streaks and the odd lost tile
+  g.strokeStyle = 'rgba(70,62,52,0.55)'; g.lineWidth = 2;
+  for (let x = t; x < W; x += t) { g.beginPath(); g.moveTo(x, t); g.lineTo(x, H - t); g.stroke(); }
+  for (let y = t * 2; y < H - t; y += t) { g.beginPath(); g.moveTo(t, y); g.lineTo(W - t, y); g.stroke(); }
+  const soot = g.createLinearGradient(0, 0, 0, H);
+  soot.addColorStop(0, 'rgba(25,20,16,0.55)'); soot.addColorStop(0.45, 'rgba(25,20,16,0.2)'); soot.addColorStop(1, 'rgba(25,20,16,0.35)');
+  g.fillStyle = soot; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(30,24,18,${0.08 + r() * 0.16})`; g.fillRect(r() * W, r() * H * 0.4, 4 + r() * 14, 30 + r() * 150); }
+  for (let i = 0; i < 5; i++) { const x = Math.floor(r() * W / t) * t, y = Math.floor(r() * H / t) * t; g.fillStyle = '#4b4339'; g.fillRect(x + 1, y + 1, t - 2, t - 2); }
   return finish(T, c);
 }
 

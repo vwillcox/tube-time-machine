@@ -43,6 +43,12 @@ const BED_BEYOND = 200;                  // m: the track bed runs on this far pa
                                          // and ahead of the cab at the end of the line, which was a blank screen)
 const PASS_NEAR = 25, PASS_CROSS = 5;    // m apart (in plan): another line's tunnel is near; it crosses the ride's
 const PASS_LEAD = 140, PASS_HOLD = 2500; // m: said this far before a crossing; real ms: said at least this long
+// ghosts passed (see _ghosts): a closed station's dot this near the ride (they're only roughly placed: Lord's is 300 m
+// off), a ghost place of data/ghost-videos.json this near, an end of closed track this near; told of GHOST_LEAD ahead
+const GHOST_ST = 300, GHOST_PT = 70, GHOST_J = 70, GHOST_LEAD = 260;
+const GHOST_DATA = 'data/ghost-videos.json';
+// a lantern, as Ghost View's explorer carries (js/features/ghostview.js)
+const GHOST_ICON = '<svg class="cab-gh-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5c0-1.1 1.3-2 3-2s3 .9 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="6.5" y="5" width="11" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 9h11M6.5 15.5h11" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12.2" r="1.9" fill="currentColor"/><path d="M9 22h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17V8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 11h14M8 15h.01M16 15h.01M7 21l2-2M17 21l-2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -208,13 +214,26 @@ function lineGraph(net, L, year) {
     if (nodes.some((m, j) => m.st >= 0 && m.st !== nodes[k].st && deg(j) > 0 && net.stations[m.st].n === name
       && Math.hypot(m.p[0] - p[0], m.p[1] - p[1]) < 500)) run.forEach((x) => { x.live = false; });
   }
-  return { nodes, edges, deg };
+  return { nodes, edges, deg, net };
 }
 
 /** The stations a route calls at, in order: [{ si, at }] (at: the leg it starts, legs.length at the far end). */
 function stopsOf(G, legs) {
-  const out = [];
-  const push = (node, at) => { const si = G.nodes[node].st; if (si >= 0 && (!out.length || out[out.length - 1].si !== si)) out.push({ si, at }); };
+  const out = [], at0 = [], S = G.net?.stations;
+  // one station called at twice in a row (two of the data's of one name a few hundred metres apart on the line, as
+  // Liverpool Street's Elizabeth line platforms and the main-line station over them): once, at the line's own (the
+  // one served by the fewest lines)
+  const lines = (si) => Object.keys(S[si].o || {}).length;
+  const push = (node, at) => {
+    const si = G.nodes[node].st, q = out[out.length - 1];
+    if (si < 0 || (q && q.si === si)) return;
+    const pq = q && G.nodes[at0[at0.length - 1]].p, p = G.nodes[node].p;
+    if (q && S && S[q.si].n === S[si].n && Math.hypot(pq[0] - p[0], pq[1] - p[1]) < 500) {
+      if (lines(si) < lines(q.si)) { q.si = si; q.at = at; at0[at0.length - 1] = node; }
+      return;
+    }
+    out.push({ si, at }); at0.push(node);
+  };
   push(legs[0].from, 0);
   legs.forEach((l, i) => push(other(l.e, l.from), i + 1));
   return out;
@@ -748,6 +767,9 @@ class Ride {
     this._see(true);
     this._stops();
     try { this._passes(); } catch (e) { console.warn('cab ride: passing lines', e); this.passB = null; }
+    // the ghost stations and closed track it passes (the world builds them, the caption and a tag tell of them)
+    try { await this._ghosts(); } catch (e) { console.warn('cab ride: ghosts', e); this.ghostList = []; }
+    if (this.closed) return;
     // the real world along the line: surveyed, the ride laid on the real track, the stations' platforms found (and
     // where the train stops at them moved to their far ends)
     try {
@@ -930,6 +952,13 @@ class Ride {
       const same = evs.find((f) => f.who === e.who && e.s0 <= f.s1 + 200);
       if (same) same.s1 = Math.max(same.s1, e.s1); else evs.push(e);
     }
+    this.passList = evs;
+    this._passIndex();
+  }
+  /** Where along the path what the caption says changes (passB), and what it says from each (passH): the ghosts
+   *  passed (_ghosts) first, then the lines (_passes), two at most. */
+  _passIndex() {
+    const P = this.path, evs = [...(this.ghostEv || []), ...(this.passList || [])];
     const B = [...new Set(evs.flatMap((e) => [Math.max(0, e.s0), Math.min(P.len, e.s1)]))].sort((p, q) => p - q);
     this.passB = B;
     this.passH = B.map((s, k) => {
@@ -937,7 +966,108 @@ class Ride {
       const on = evs.filter((e) => e.s0 <= mid && mid < e.s1).slice(0, 2);
       return on.length ? on.map((e) => e.html).join('') : null;
     });
-    this.passList = evs;
+  }
+
+  /** The ghosts this ride passes, in this.ghostList [{ kind, s, lat, side, name, closed, … }] (by s) and the caption's
+   *  ghostEv (see _passIndex):
+   *  - 'station': a station of the network closed by this year (no line stops there now) that the ride's own line
+   *    once served, on track the ride runs on (its dot within GHOST_ST of the ride, not at a stop of the ride).
+   *    The world builds its old platforms (js/cab/station-ghost.js);
+   *  - 'track': where closed track left the ride's (ghosts.js junctions, its line's or a line it took over); `pts`
+   *    [[s, lat]] its first 400 m as laterals off the ride, `dir` the way it goes; `live` if trains still run on it;
+   *  - 'place': one of data/ghost-videos.json's points (a closed platform, a ghost station that never opened) by
+   *    the ride: told of and pointed at, not built.
+   *  What's said comes from the data (the network's years, ghosts.js's sentences, the checked stories). */
+  async _ghosts() {
+    const D = this.D, P = this.path, net = this.net, y = this.year, X = P.X, out = [];
+    let data = null;
+    try { data = await fetch(GHOST_DATA).then((r) => (r.ok ? r.json() : null)); } catch { data = null; }
+    // nearest point of the path in plan to (x, z), searched near index i0 (±span) or everywhere
+    const near = (x, z, i0 = -1, span = 0) => {
+      let best = null, bd = Infinity;
+      const a = i0 < 0 ? 0 : Math.max(0, i0 - span), b = i0 < 0 ? P.n - 1 : Math.min(P.n - 1, i0 + span);
+      for (let i = a; i < b; i++) {
+        const ax = X[i * 3], az = X[i * 3 + 2], dx = X[i * 3 + 3] - ax, dz = X[i * 3 + 5] - az, L2 = dx * dx + dz * dz;
+        const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+        const ex = x - (ax + dx * t), ez = z - (az + dz * t), d2 = ex * ex + ez * ez;
+        if (d2 < bd) { bd = d2; const L = Math.sqrt(L2) || 1; best = { i, s: P.C[i] + (P.C[i + 1] - P.C[i]) * t, lat: (ex * dz - ez * dx) / L, d: Math.sqrt(d2) }; }
+      }
+      return best;
+    };
+    const stops = P.stationS || [], atStop = (s, r) => stops.some((x) => Math.abs(x - s) < r);
+    const inPath = (q) => q && q.s > 30 && q.s < P.len - 30;
+    const ridden = [...new Set(this.route.legs.map((g) => g.e?.ft?.f).filter(Boolean))];
+    const rideIds = new Set(ridden.flatMap((f) => f.o.map((o) => o[0])));
+    const groups = new Set(Object.keys(net.lines).map((id) => net.group(id)));
+    const stopSi = new Set(this.route.stops.map((x) => x.si));
+    // (track of the ride's within R of (x, z) in plan)
+    const fNear = (f, x, z, R) => f.c.some((p, i) => {
+      if (!i) return false;
+      const [ax, az] = D.ll2xz(f.c[i - 1][0], f.c[i - 1][1]), [bx, bz] = D.ll2xz(p[0], p[1]), dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+      const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+      return Math.hypot(ax + dx * t - x, az + dz * t - z) <= R;
+    });
+    // ghost stations: closed by now, and served while it was open by a line that ran on the track the ride runs on
+    // there (not a line in a tunnel of its own nearby, as the Metropolitan's Lord's is to the Jubilee's)
+    net.stations.forEach((st, si) => {
+      if (stopSi.has(si) || !st.o || net.stationLines(st, y, groups).length) return;
+      if (!Object.keys(st.o).some((id) => rideIds.has(id))) return;
+      const [x, z] = D.ll2xz(st.ll[0], st.ll[1]), q = near(x, z);
+      if (!inPath(q) || q.d > GHOST_ST || atStop(q.s, 150)) return;
+      const by = ridden.filter((f) => fNear(f, x, z, q.d + 40));
+      const served = Object.entries(st.o).filter(([id, iv]) => iv.every(([, b]) => b !== null && b <= y)
+        && by.some((f) => f.o.some(([fid, a, b]) => fid === id && iv.some(([c, d]) => a < d && (b === null || c < b)))));
+      if (!served.length) return;
+      const iv = served.flatMap(([, v]) => v), closed = Math.max(...iv.map((v) => v[1])), opened = Math.min(...iv.map((v) => v[0]));
+      const id = served.sort((p, r) => Math.max(...r[1].map((v) => v[1])) - Math.max(...p[1].map((v) => v[1])))[0][0];
+      out.push({ kind: 'station', si, s: q.s, lat: q.lat, d: q.d, name: net.stationName(st, closed - 1), closed, opened, line: id,
+        color: net.color(id), lineName: net.lineName(id, closed - 1), story: data?.stations?.[st.id]?.story || null });
+    });
+    // closed track that left the ride's: where it left, and its first 400 m off the ride
+    // (the line that last ran it must run on the track the ride's on, there: not merely in the same station)
+    for (const j of this.app.ghosts?.junctions(y, groups) || []) {
+      if (j.kind !== 'live' || !rideIds.has(j.line)) continue;
+      const c = j.g.f.c, e = +j.id.split(':').pop(), end = e ? c[c.length - 1] : c[0];
+      const [x, z] = D.ll2xz(end[0], end[1]), q = near(x, z);
+      if (!inPath(q) || q.d > GHOST_J || !ridden.some((f) => f.o.some((o) => o[0] === j.line) && fNear(f, x, z, GHOST_J + 30))) continue;
+      // its line, from the end it left at, as laterals off the ride (while it's still near enough to say)
+      const seq = e ? [...c].reverse() : c, pts = [[q.s, q.lat]];
+      let at = q.i, run = 0, px = x, pz = z;
+      for (let k = 1; k < seq.length && run < 400; k++) {
+        const [bx, bz] = D.ll2xz(seq[k][0], seq[k][1]), seg = Math.hypot(bx - px, bz - pz);
+        for (let t = 6; t <= seg && run + t <= 400; t += 6) {
+          const r = near(px + ((bx - px) * t) / seg, pz + ((bz - pz) * t) / seg, at, 500);
+          if (!r || r.d > 80) { run = 400; break; }
+          pts.push([r.s, r.lat]); at = r.i;
+        }
+        run += seg; px = bx; pz = bz;
+      }
+      const tip = pts[pts.length - 1], dir = tip[0] >= q.s ? 1 : -1;
+      out.push({ kind: 'track', id: j.id, s: q.s, lat: tip[1], side: Math.sign(tip[1]) || 1, d: q.d, name: j.name, closed: j.closed, text: j.text,
+        color: j.color, line: j.line, live: j.handover, pts: pts.length > 3 ? pts : null, dir, atStop: atStop(q.s, 150) });
+    }
+    // the ghost places of the films' list near the ride
+    for (const p of data?.points || []) {
+      const yr = /(\d{4})\D+(\d{4})/.exec(p.years || ''), never = /never/i.test(p.years || '');
+      if (!never && !(yr && +yr[2] <= y)) continue;
+      if (p.line && !rideIds.has(p.line)) continue;
+      const [x, z] = D.ll2xz(p.lng, p.lat), q = near(x, z);
+      if (!inPath(q) || q.d > GHOST_PT || atStop(q.s, 150) || out.some((g) => Math.abs(g.s - q.s) < 200 && g.kind === 'station')) continue;
+      out.push({ kind: 'place', id: p.id, s: q.s, lat: q.lat, d: q.d, name: p.label, closed: never ? null : +yr[2], years: p.years, never, story: p.story || null,
+        line: p.line, color: p.line ? net.color(p.line) : '#9aa0a6' });
+    }
+    out.sort((p, q) => p.s - q.s);
+    for (const g of out) if (g.side === undefined) g.side = Math.sign(g.lat) || 1;
+    this.ghostList = out;
+    // what the caption says of each, from GHOST_LEAD before it until just past
+    const T = (g) => {
+      if (g.kind === 'station') return `Ghost station · <b>${esc(g.name)}</b> <span>· ${esc(g.lineName)}, ${g.opened}–${g.closed}</span>`;
+      if (g.kind === 'track') return `Ghost track · ${esc(g.text)}`;
+      return `${g.never ? 'Never opened' : 'Ghost'} · <b>${esc(g.name)}</b> <span>· ${esc(g.years)}</span>`;
+    };
+    this.ghostEv = out.map((g) => ({ s0: g.s - GHOST_LEAD, s1: g.s + (g.kind === 'track' ? 40 : 70), who: 'ghost:' + (g.id || g.si),
+      html: `<p class="cab-gh">${GHOST_ICON}<em>${T(g)}</em></p>` + (g.story ? `<p class="cab-gh-s">${esc(g.story)}</p>` : '') }));
+    this._passIndex();
   }
 
   /** What's being passed at this.s, in the caption (see _passes): said as it comes up, and for PASS_HOLD at least. */
@@ -1317,6 +1447,48 @@ class Ride {
       }
       this.world.update(s, { v: this.v || 0, dt, cam: D.cam, sync: dt === 0, view: this.view });
     }
+    this._gtag();
+  }
+
+  /** The tag pinned to the ghost coming up (see _ghosts): over where it is, from GHOST_LEAD ahead till just past,
+   *  held to the screen's edge once it's off it. */
+  _gtag() {
+    const el = this.el && (this._gtagEl ||= $('.cab-gtag', this.el)), list = this.ghostList;
+    if (!el) return;
+    const s = this.s, g = list?.find((x) => x.s - s > -25 && x.s - s < GHOST_LEAD + 40);
+    if (!g || this.phase === 'end') { if (!el.hidden) el.hidden = true; this.gtagG = null; return; }
+    const D = this.D, P = this.path, V = THREE.Vector3, v = this._gv ||= new V(), a = this._ga ||= new V(), b = this._gb ||= new V();
+    // where: a station's old platform (the world builds it on the left), a closed line 40 m on from where it left
+    let sa = g.S ? g.S.s : g.s, lat, h = 2.2;
+    if (g.kind === 'station') lat = (g.S?.side === 'R' ? -1 : 1) * ((g.S?.edge ?? 1.6) + 1.4);
+    else if (g.kind === 'track' && g.pts) {
+      const want = g.s + g.dir * 40, p = g.pts.reduce((m, q) => (Math.abs(q[0] - want) < Math.abs(m[0] - want) ? q : m), g.pts[0]);
+      sa = p[0]; lat = Math.max(-14, Math.min(14, p[1] || g.side * 4));
+    } else lat = Math.max(-10, Math.min(10, g.lat));
+    P.at(sa + 2, a); P.at(sa - 2, b);
+    const fx = a.x - b.x, fz = a.z - b.z, fl = Math.hypot(fx, fz) || 1;
+    P.at(sa, v);
+    v.x += (fz / fl) * lat; v.z += (-fx / fl) * lat; v.y += h - 1.2;
+    v.add(D.world.position);
+    D.cam.updateMatrixWorld();
+    v.project(D.cam);
+    const W = innerWidth, H = innerHeight, behind = v.z > 1;
+    let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
+    if (behind) { x = W - x; y = H * 0.4; }
+    if (this.gtagG !== g) {
+      this.gtagG = g;
+      const T = g.kind === 'station' ? ['Ghost station', g.name] : g.kind === 'track' ? ['Ghost track', g.name.replace(/^./, (c) => c.toUpperCase())]
+        : [g.never ? 'Never opened' : 'Ghost', g.name];
+      el.querySelector('b i').textContent = T[0];
+      el.querySelector('span').textContent = T[1] + (g.closed ? ` · ${g.closed}` : '');
+      el.hidden = false;
+      this._gtagHW = el.offsetWidth / 2;                    // (once per ghost: kept whole on the screen however long its name)
+    }
+    const hw = Math.min(W / 2, (this._gtagHW || 90) + 8);
+    const cx = Math.max(hw, Math.min(W - hw, x)), cy = Math.max(110, Math.min(H * 0.62, y)), off = behind || cx !== x || cy !== y;
+    el.classList.toggle('off', off);
+    const tf = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    if (el.style.transform !== tf) el.style.transform = tf;
   }
 
   // ---------------------------------------------------------------- the screen
@@ -1324,6 +1496,7 @@ class Ride {
     const el = this.el = document.createElement('div');
     el.className = 'cab-ride';
     el.innerHTML = `<div class="cab-drag" aria-hidden="true"></div>
+      <div class="cab-gtag" hidden aria-hidden="true"><b>${GHOST_ICON}<i></i></b><span></span></div>
       <div class="cab-status" role="status"><span class="cab-spin"></span><span class="cab-status-t"></span><button type="button" data-act="exit">Cancel</button></div>
       <header class="cab-top" hidden><i class="cab-dot"></i><div class="cab-title"><b></b><span></span></div></header>
       <div class="cab-meter" hidden aria-live="off"></div>
@@ -1332,6 +1505,7 @@ class Ride {
         <button type="button" data-act="pause" class="cab-b"></button>
         <button type="button" data-act="next" class="cab-b" title="Next station (N)" aria-label="Next station">⏭</button>
         <div class="cab-seg" role="group" aria-label="Speed">${SPEEDS.map((s) => `<button type="button" data-speed="${s}" title="${s}× time (${s})">${s}×</button>`).join('')}</div>
+        <button type="button" data-act="speed" class="cab-b cab-cyc" title="Speed: tap for the next"></button>
         <button type="button" data-act="view" class="cab-b cab-w" title="Cab view or watch the train (V)"></button>
         <button type="button" data-act="real" class="cab-b cab-w" title="The real world round the line, or X-ray: the tunnels it passes, seen through (X)"></button>
         <button type="button" data-act="sound" class="cab-b" title="Sound (M)"></button>
@@ -1393,6 +1567,7 @@ class Ride {
     if (!this.path) return;
     if (a === 'pause') { if (this.phase === 'end') return; if (this.paused) this._play(); else this._pause(); }
     else if (a === 'next') this._next();
+    else if (a === 'speed') this._setSpeed(SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]);   // (a phone's one speed button)
     else if (a === 'view') { this.view = this.view === 'cab' ? 'watch' : 'cab'; this.dir = null; this._place(0); this.D.drawNow(); this._hudButtons(); }
     else if (a === 'real') {
       if (!this.world) return;
@@ -1431,9 +1606,17 @@ class Ride {
     p.disabled = this.phase === 'end';
     $('[data-act="next"]', el).disabled = this.phase === 'end';
     el.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.speed === this.speed)));
-    $('[data-act="view"]', el).textContent = this.view === 'cab' ? 'Cab view' : 'Watching the train';
+    // a narrow phone has no room for all ten: one speed button there, and the two views named in a word (cabride.css)
+    const cyc = $('[data-act="speed"]', el);
+    cyc.textContent = this.speed + '×';
+    cyc.setAttribute('aria-label', `Speed, ${this.speed}× time: tap for the next`);
+    const two = (b, long, short) => {
+      b.innerHTML = `<span class="cab-l">${long}</span><span class="cab-s" aria-hidden="true">${short}</span>`;
+      b.setAttribute('aria-label', long);
+    };
+    two($('[data-act="view"]', el), ...(this.view === 'cab' ? ['Cab view', 'Cab'] : ['Watching the train', 'Outside']));
     const rb = $('[data-act="real"]', el);
-    rb.textContent = this.real ? 'Real world' : 'X-ray';
+    two(rb, ...(this.real ? ['Real world', 'Real'] : ['X-ray', 'X-ray']));
     rb.hidden = !this.world;
     rb.setAttribute('aria-pressed', String(!this.real));
     const snd = $('[data-act="sound"]', el);

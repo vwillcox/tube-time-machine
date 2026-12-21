@@ -94,7 +94,7 @@ export default class Land {
     this.mSteel = lam('steel', { color: 0x6a7176, vertexColors: true });
     this.mFacade = lam('facade', { map: w.tex('land-facade', facadeTex), vertexColors: true });
     this.mRoof = lam('roof', { vertexColors: true });
-    this.mFence = lam('fence', { map: w.tex('land-fence', fenceTex), alphaTest: 0.45, side: THREE.DoubleSide });
+    this.mFence = lam('fence', { map: w.tex('land-fence', fenceTex), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
     // trees: one atlas of four; the instance colour carries the kind (its whole part) and a tint (the rest)
     this.mTree = lam('tree', { map: w.tex('land-tree', treeTex), alphaTest: 0.42, alphaToCoverage: true }, (sh) => {
       sh.vertexShader = sh.vertexShader
@@ -281,8 +281,9 @@ export default class Land {
     }
     for (const S of F.stations) {
       if (S.plats) {
-        // every platform the station builder laid (ours and those across other tracks): laterals sd·e … sd·(e + W)
-        for (const p of S.plats) if (s >= p.s0 - 4 && s <= p.s1 + 4) { r.st = true; const j = p.sd > 0 ? 0 : 1; r.e[j] = Math.max(r.e[j], p.e + p.W + 1.5); }
+        // every platform the station builder laid (ours and those across other tracks): laterals sd·e … sd·(e + W),
+        // and the ramps at their ends (up to 6.5 m)
+        for (const p of S.plats) if (s >= p.s0 - 7 && s <= p.s1 + 7) { r.st = true; const j = p.sd > 0 ? 0 : 1; r.e[j] = Math.max(r.e[j], p.e + p.W + 1.5); }
       } else if (s >= S.s0 - 4 && s <= S.s1 + 4) {
         r.st = true;
         if (S.side !== 'R') r.e[0] = Math.max(r.e[0], S.edge + 7);

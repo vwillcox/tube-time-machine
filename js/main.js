@@ -96,7 +96,7 @@ async function boot() {
   cache.then((m) => { if (m) window.__tt.cache = { stats: m.cacheStats, clear: m.clearCache }; });
   // games, journeys, the passport and other features plug in through the hub (js/hub.js, js/features/)
   try {
-    initHub({ net, map2d, state, render, toast, selectStation, stopPlay, setMode, live: live?.api, future,
+    initHub({ net, map2d, state, render, toast, selectStation, stopPlay, setMode, live: live?.api, future, ghosts,
       getDepth: () => depth, setYear: (y) => { stopPlay(); state.year = Math.max(YEAR_MIN, Math.min(FUTURE_MAX, Math.round(y))); render(); },
       YEAR_MIN, YEAR_MAX, FUTURE_MAX });
     window.__tt.hub = hub;

@@ -40,7 +40,7 @@ export class Signals {
   /** Where the signals in [s0, s1) are: [{ s, S (the station it starts from, or null) }]. */
   places(s0, s1) {
     const w = this.w, st = w.stations.filter(Boolean), out = [];
-    for (const S of st) { const s = S.s1 + 6; if (s >= s0 && s < s1 && !S.last) out.push({ s, S }); }
+    for (const S of st) { const s = S.s1 + 6; if (s >= s0 && s < s1 && !S.last && !S.ghost) out.push({ s, S }); }
     for (let n = Math.floor(s0 / SPACING) - 1; n <= Math.ceil(s1 / SPACING); n++) {
       const s = n * SPACING + SPACING / 2 + (hash(n * 3 + 1) - 0.5) * 200;
       if (s < s0 || s >= s1 || s < 30 || s > w.path.len - 30) continue;
@@ -49,8 +49,9 @@ export class Signals {
     }
     return out;
   }
-  /** Add the signals in [s0, s1) to the chunk's group g. */
-  build(g, s0, s1, L) {
+  /** Add the signals in [s0, s1) to the chunk's group g. tracks: the other tracks ({ a, b, lat(s) }) — where one runs
+   *  close on the left (no room for a post), the signal hangs over the six-foot from a gantry outside them all. */
+  build(g, s0, s1, L, tracks = []) {
     const w = this.w, T = w.THREE, M = this._mats(), lg = this._lensGeo();
     const places = this.places(s0, s1);
     if (!places.length) return;
@@ -59,10 +60,19 @@ export class Signals {
     for (const p of places) {
       const env = w.envAt(p.s);
       // where the head is: low on a tube's wall, on a covered way's wall, up a post in the open
-      let lat, h;
+      let lat, h, gantry = null;
       if (env === 'tube') { const r = w.tube.r; h = 0.55; lat = Math.sqrt(Math.max(0.5, r * r - (h - AXIS_DROP) ** 2)) - 0.3; }
       else if (env === 'box') { lat = 1.95; h = 2.2; }
-      else { lat = 2.45; h = 3.3; }
+      else {
+        lat = 2.45; h = 3.3;
+        // the tracks on the left here (nearest first), and the outermost of those that run alongside together
+        const left = tracks.filter((t) => p.s >= t.a && p.s <= t.b).map((t) => t.lat(p.s)).filter((l) => l > 1.2 && l < 26).sort((x, y) => x - y);
+        if (left.length && left[0] < 4.7) {
+          let hi = left[0];
+          for (const l of left) if (l - hi <= 6.2) hi = l;
+          lat = left[0] / 2; h = 5.45; gantry = hi + 2.6;
+        }
+      }
       const base = w.matrixAt(p.s, lat, h, new T.Matrix4());
       const box = (sx, sy, sz, x, y, z, into = parts) => { const b = new T.BoxGeometry(sx, sy, sz); b.translate(x, y, z); b.applyMatrix4(base); into.push(b); };
       box(0.2, hh, 0.32, 0, 0, 0);                                         // the head
@@ -71,7 +81,13 @@ export class Signals {
       for (let i = 0; i < na; i++) box(0.12, 0.02, 0.22, -0.16, ly(i) + 0.09, 0);   // visors
       if (env === 'tube') box(0.08, 0.06, 0.4, 0.05, -0.1, -0.35, posts);    // a bracket to the wall
       else if (env === 'box') box(0.08, 0.06, 0.35, 0.05, 0, -0.33, posts);
-      else {
+      else if (gantry !== null) {
+        // a post outside the tracks, a beam over them to the head, and a hanger down to it
+        const d = gantry - lat, top = hh / 2 + 0.45;
+        const c = new T.CylinderGeometry(0.1, 0.13, h + top + 0.6, 8); c.translate(0.15, (top - h - 0.6) / 2, -d); c.applyMatrix4(base); posts.push(c);
+        box(0.2, 0.25, d + 0.3, 0.15, top, -d / 2 + 0.1, posts);
+        box(0.08, 0.45, 0.08, 0.12, hh / 2 + 0.22, 0, posts);
+      } else {
         const c = new T.CylinderGeometry(0.06, 0.08, h + 0.6, 8); c.translate(0.1, -(h + 0.6) / 2 - hh / 2 + 0.2, 0); c.applyMatrix4(base); posts.push(c);
         box(0.3, 0.06, 0.6, 0.1, -hh / 2 - 0.15, 0, posts);               // a little platform under the head
       }

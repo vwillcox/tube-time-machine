@@ -4,21 +4,32 @@
 //   posters and name boards on the curved cross-track wall, name boards, benches and lit exits on the platform wall,
 //   a strip of fluorescent fittings, a dot-matrix next-train indicator and the end walls with the tunnel mouths ringed
 //   in the line's colour;
+// - the Elizabeth line's tunnel stations ('deep' or 'sub' on L 'elizabeth' / 'tflrail'): their own look, built by
+//   js/cab/station-liz.js (a big GFRC-lined platform tunnel or box, full-height platform screens with a luminous
+//   band, an over-track soffit);
 // - sub-surface ('sub'): a wide hall over two tracks with platforms facing across, brick walls, a roof on girders;
 // - surface: platforms with edge lines, a back fence, a canopy with a valance, name boards and lamps on posts,
-//   benches, a waiting shelter and, at the bigger ones, a footbridge.
+//   benches, a waiting shelter and, at the bigger ones, a footbridge;
+// - ghost stations (world.stations with `ghost`: closed ones the ride passes): js/cab/station-ghost.js.
 // Each station's parts in a chunk are merged into one mesh per material (js/cab/station-kit.js); the textures are
 // drawn on canvases once per ride (js/cab/station-tex.js).
 import { AXIS_DROP } from './world.js';
 import { Kit } from './station-kit.js';
 import { BOX as TB } from './tunnel.js';
-import { tileTex, floorTex, brickTex, atlasTex, nameTex, glowTex, A, G, hash, rng } from './station-tex.js';
+import { tileTex, floorTex, brickTex, atlasTex, nameTex, glowTex, gfrcTex, lizFloorTex, concTex, bandTex, pisTex, lizNameTex, ghostNameTex, A, G, hash, rng } from './station-tex.js';
+import { isLiz, lizStation } from './station-liz.js';
+import { ghostStation } from './station-ghost.js';
 
 const FL = -0.32;                         // m: the floor beside the track, under the platform's face
 const FLOOR_MEAN = 0.6;                   // the floor texture's mean (linear): stripe colours are divided by it
 const BANDS = ['#7a1f2b', '#1f5a3a', '#b07a1f', '#6b3d1f', '#2a4f8a', '#2a7a78', '#5a3a7a', '#b5532a', '#3f6d2a', '#8a2a5a'];
 const EXIT_W = 1.3;                       // m: half an exit's width
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const HD_DOOR = 1.05;                // m: half a platform screen door's opening (station-liz.js HD)
+// m: a surface platform's end ramp, from its top (ph) down to the ground at −0.3, about 1 in 5 (land.js keeps its
+// slopes clear of a platform's ends by as much)
+const RAMP_MAX = 6.5;
+const ramp = (ph) => clamp((ph + 0.3) * 5, 3.5, RAMP_MAX);
 
 export default class Station {
   constructor(world) {
@@ -29,7 +40,13 @@ export default class Station {
     const w = this.w;
     w.tex('station-tile', tileTex); w.tex('station-floor', floorTex); w.tex('station-atlas', atlasTex);
     w.tex('station-glow', (T) => glowTex(T, this._board()));
-    if (w.kind === 'sub' || w.kind === 'rail') w.tex('station-brick', brickTex);
+    const ghosts = (w.ride?.ghostList || []).filter((g) => g.kind === 'station');
+    if (w.kind === 'sub' || w.kind === 'rail' || ghosts.length) w.tex('station-brick', brickTex);
+    for (const g of ghosts) w.tex('station-gname-' + g.name, (T) => ghostNameTex(T, g.name));
+    if (isLiz(w)) {
+      w.tex('station-gfrc', gfrcTex); w.tex('station-lfloor', lizFloorTex); w.tex('station-conc', concTex); w.tex('station-band', bandTex);
+      w.tex('station-pis', (T) => pisTex(T, this._board()));
+    }
   }
 
   /** A colour (linear [r, g, b]) from a hex or CSS colour, scaled by m. */
@@ -52,7 +69,16 @@ export default class Station {
       case 'plain': return w.mat('station-plain', std(() => ({ roughness: 0.6 })));
       case 'decal': return w.mat('station-decal', std(() => ({ map: w.tex('station-atlas', atlasTex), alphaTest: 0.5, roughness: 0.5 })));
       case 'name': return w.mat('station-name-' + S.name, std(() => ({ map: w.tex('station-name-' + S.name, (T) => nameTex(T, S.name)), roughness: 0.5 })));
+      case 'gname': return w.mat('station-gname-' + S.name, std(() => ({ map: w.tex('station-gname-' + S.name, (T) => ghostNameTex(T, S.name)), roughness: 0.45 })));
       case 'glow': return w.mat('station-glow', (T) => new T.MeshBasicMaterial({ map: w.tex('station-glow', (T) => glowTex(T, this._board())), vertexColors: true }));
+      // the Elizabeth line's (js/cab/station-liz.js)
+      case 'gfrc': return w.mat('station-gfrc', std(() => ({ map: w.tex('station-gfrc', gfrcTex), roughness: 0.8 })));
+      case 'conc': return w.mat('station-conc', std(() => ({ map: w.tex('station-conc', concTex), roughness: 0.95 })));
+      case 'lfloor': return w.mat('station-lfloor', std(() => ({ map: w.tex('station-lfloor', lizFloorTex), roughness: 0.55 })));
+      case 'lname': return w.mat('station-lname-' + S.name, std(() => ({ map: w.tex('station-lname-' + S.name, (T) => lizNameTex(T, S.name)), roughness: 0.5 })));
+      case 'lband': return w.mat('station-band', (T) => new T.MeshBasicMaterial({ map: w.tex('station-band', bandTex), vertexColors: true }));
+      case 'lpis': return w.mat('station-pis', (T) => new T.MeshBasicMaterial({ map: w.tex('station-pis', (T) => pisTex(T, this._board())) }));
+      case 'glass': return w.mat('station-glass', (T) => new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide }));
     }
     throw new Error('station: no material ' + key);
   }
@@ -88,7 +114,7 @@ export default class Station {
     for (const S of w.stations) {
       if (!S) continue;
       let lo = S.s0 - 3, hi = S.s1 + 3;
-      if (S.kind === 'surface') {
+      if (S.kind === 'surface' && !S.ghost) {
         // the platforms across may run on past ours (their ramps too)
         if (S.s1 + 60 <= s0 || S.s0 - 60 >= s1) continue;
         const pl = this._plats(S, this._plan(S));
@@ -97,13 +123,39 @@ export default class Station {
       if (hi <= s0 || lo >= s1) continue;
       const P = this._plan(S), K = new Kit(w), a = Math.max(s0, lo), b = Math.min(s1, hi);
       const c = { s0, s1, in: (s) => s >= s0 && s < s1 };
-      if (S.kind === 'deep') this._deep(S, P, K, a, b, c);
+      if (S.ghost) ghostStation(this, S, P, K, a, b, c, { FL, BOX, boxHole, clamp });
+      else if (S.kind !== 'surface' && isLiz(w)) lizStation(this, S, P, K, a, b, c);
+      else if (S.kind === 'deep') this._deep(S, P, K, a, b, c);
       else if (S.kind === 'sub') this._sub(S, P, K, a, b, c);
       else this._surface(S, P, K, a, b, c);
       g ||= new T.Group();
-      K.flush(g, (key) => this._mat(key, S));
+      const n0 = g.children.length;
+      K.flush(g, (key) => this._mat(key.split('|')[0], S));
+      // the platform screens' door leaves ('…|d±1'): kept, to slide open while the train stands here (update)
+      for (const m of g.children.slice(n0)) {
+        const t = /\|d(-?1)$/.exec(m.name);
+        if (t) (this.doors ||= []).push({ mesh: m, S, m: +t[1], dir: this._vec(S.stop, 'f', 1), k: -1, base: null });
+      }
     }
     return g;
+  }
+
+  /** The platform screens' doors at the station the train stands at: they open a moment after it stops and close a
+   *  moment before it goes (in the ride's own seconds, sped up with it), each leaf sliding 1 m along the screens. */
+  update() {
+    if (!this.doors?.length) return;
+    const R = this.w.ride, here = R?.phase === 'dwell' ? R.s : null;
+    const open = here === null ? 0 : clamp((R.t - 1.5) / 2, 0, 1) * clamp((R.dwellT - R.t - 1) / 2, 0, 1);
+    let gone = false;
+    for (const d of this.doors) {
+      if (!d.mesh.parent?.parent?.parent) { gone = true; continue; }     // (mesh → ours → the chunk's → the world's: a chunk gone)
+      const k = here !== null && here > d.S.s0 - 20 && here < d.S.s1 + 20 ? open : 0;
+      if (k === d.k) continue;
+      d.base ||= d.mesh.position.clone();       // (where track-kit's rebase put it)
+      d.mesh.position.copy(d.base).addScaledVector(d.dir, d.m * k * (HD_DOOR - 0.06));
+      d.k = k;
+    }
+    if (gone) this.doors = this.doors.filter((d) => d.mesh.parent?.parent?.parent);
   }
 
   // ---------------------------------------------------------------------------------------------- helpers
@@ -347,6 +399,13 @@ export default class Station {
         if (n >= 2 && s1 - s0 >= 20) found.push({ s0, s1, lo, hi });
       }
     } catch (e) { console.warn('cab world: station survey', e); }
+    // a platform mapped in pieces that overlap (an island's two faces, each with its own outline): one platform
+    for (let i = 0; i < found.length; i++) for (let j = found.length - 1; j > i; j--) {
+      const f = found[i], g = found[j];
+      if (g.lo > f.hi || g.hi < f.lo || g.s0 > f.s1 || g.s1 < f.s0) continue;
+      f.lo = Math.min(f.lo, g.lo); f.hi = Math.max(f.hi, g.hi); f.s0 = Math.min(f.s0, g.s0); f.s1 = Math.max(f.s1, g.s1);
+      found.splice(j, 1); j = found.length;
+    }
     const out = [];
     for (const sd of mine) {
       const f = found.find((f) => (sd > 0 ? f.lo > 0.6 && f.lo < 3.6 : f.hi < -0.6 && f.hi > -3.6) && f.s1 > S.s0 && f.s0 < S.s1);
@@ -404,12 +463,20 @@ export default class Station {
       const pa = Math.max(a, p.s0), pb = Math.min(b, p.s1);
       // (down to 2.2 m below the rail: on an embankment the platform stands on its own walls)
       if (pb > pa) this._slab(K, p, ph, -2.2, pa, pb, light, [1, 1, 1, 1, 1, 1, 1, 1]);
-      // the ends: a ramp down to the ground
+      // the ends: a ramp down to the ground, its edge painted white, a gate across its head
       for (const [sE, m] of [[p.s0, -1], [p.s1, 1]]) if (C.in(sE)) {
-        const sR = sE + m * 3.5, top = this.fcol('#9b968c'), fc = this.fcol('#45413b');
-        K.quad('floor', K.P(sE, y(e), ph, p0), K.P(sE, y(e + W), ph, p1), K.P(sR, y(e + W), -0.3, p2), K.P(sR, y(e), -0.3, p3), this._vec(sE, 'u', 1), top, day);
+        const rl = ramp(ph), sR = sE + m * rl, top = this.fcol('#9b968c'), fc = this.fcol('#45413b'), wht = this.fcol('#e9e6de');
+        // (the floor texture at the slab's scale, 2 m a repeat: without uvs, a quad's all one texel)
+        for (const [q0, q1, col] of [[e, e + 0.1, wht], [e + 0.1, e + W, top]])
+          K.quad('floor', K.P(sE, y(q0), ph, p0), K.P(sE, y(q1), ph, p1), K.P(sR, y(q1), -0.3, p2), K.P(sR, y(q0), -0.3, p3), this._vec(sE, 'u', 1), col, day,
+            [q0 / 2, 0, q1 / 2, rl / 2]);
         for (const [q, hs] of [[e, -sd], [e + W, sd]])
-          K.quad('floor', K.P(sE, y(q), ph, p0), K.P(sR, y(q), -0.3, p1), K.P(sR, y(q), -2.2, p2), K.P(sE, y(q), -2.2, p3), this._vec(sE, 'l', hs), fc, day);
+          K.quad('floor', K.P(sE, y(q), ph, p0), K.P(sR, y(q), -0.3, p1), K.P(sR, y(q), -2.2, p2), K.P(sE, y(q), -2.2, p3), this._vec(sE, 'l', hs), fc, day,
+            [0, 0, rl / 2, (ph + 2.2) / 2]);
+        // the gate: posts, a top rail and a middle one, from clear of the edge to the back fence
+        const sG = sE - m * 0.15, g0 = e + 0.5, g1 = e + W - 0.06;
+        for (const q of [g0, (g0 + g1) / 2, g1]) K.box('plain', sG, -0.04, 0.04, y(q) - 0.04, y(q) + 0.04, ph, ph + 1.15, green, day);
+        for (const h of [0.55, 1.1]) K.box('plain', sG, -0.025, 0.025, y(g0), y(g1), ph + h, ph + h + 0.05, green, day);
       }
       // the back fence: posts and two rails
       const qf = e + W - 0.06;
