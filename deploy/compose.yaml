@@ -32,6 +32,12 @@ services:
       TT_COOKIE_SECURE: ${COOKIE_SECURE:-auto}
       TT_SESSION_DAYS: ${SESSION_DAYS:-7}
       TT_STATS_DAYS: ${STATS_DAYS:-90}    # how long the usage page keeps visits
+    # the same check as in auth/Dockerfile, which Podman leaves out of the images it builds
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/auth/health', timeout=3)\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
     volumes:
       - users:/data               # the logins: back this up if they matter
     read_only: true
